@@ -1,0 +1,3 @@
+%	ID,	Name,	BusID,	P,	Q,	Priority
+	1,	CL1,	7,	0.8,	0.2,	1
+	2,	CL2,	15,	1.2,	0.05,	2

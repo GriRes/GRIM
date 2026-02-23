@@ -1,0 +1,81 @@
+GRIM(TM) — Generic Restoration Intelligent Milestone
+A tool of the GriRes(TM) Suite (Grid Resilience Suite)
+=====================================================
+
+Copyright (c) 2017-2026 Francis Yunhe Hou
+
+GRIM(TM) and GriRes(TM) are trademarks of Francis Yunhe Hou.
+
+
+DUAL LICENSING
+==============
+
+This software is available under two licensing options:
+
+1. OPEN-SOURCE LICENSE (GPL-3.0-or-later)
+   Free for any use — including academic, educational, and
+   commercial — under the terms of the GNU General Public
+   License, Version 3 or later. See the LICENSE file.
+
+2. COMMERCIAL LICENSE
+   For use cases where GPL copyleft obligations are not desired —
+   specifically:
+
+     - Distribution as part of closed-source or proprietary software
+     - Distribution without providing corresponding source code
+     - Embedding into works you do not wish to license under GPL
+
+   Note: Commercial use under the GPL is fully permitted; this
+   alternative license is only needed when GPL terms cannot be met.
+   Please contact:
+
+     Dr. Francis Yunhe Hou
+     Email: yunhe.hou@gmail.com
+
+   Commercial licensing terms are negotiated on a case-by-case
+   basis and may include support, warranty, and customization.
+
+
+CITATION
+========
+
+If you use this software in academic work, please cite:
+
+  [1] Y. Hou, C.-C. Liu, K. Sun, P. Zhang, S. Liu, and
+      D. Mizumura, "Computation of Milestones for Decision
+      Support during System Restoration," IEEE Trans. Power
+      Syst., vol. 26, no. 3, pp. 1399-1409, Aug. 2011.
+
+  [2] K. Sun, Y. Hou, W. Sun, and J. Qi, Power System
+      Control Under Cascading Failures, John Wiley & Sons,
+      2019.
+
+
+HERITAGE & EVOLUTION
+====================
+
+GRIM v3.0 is the open-source continuation and significant
+evolution of prior work on power system restoration decision
+support tools. Previous implementations include HITS (Healing
+Touch for Power Systems), an open-source MATLAB toolbox
+developed by Prof. Zhijun Qin.
+
+
+AI-ASSISTED DEVELOPMENT
+========================
+
+Portions of this software were developed with the assistance
+of AI-based programming tools (including OpenAI ChatGPT,
+Anthropic Claude, and xAI Grok). All AI-generated code has been reviewed,
+tested, and validated by the author. The author assumes full
+responsibility for the correctness and quality of the final code.
+
+
+THIRD-PARTY DEPENDENCIES
+=========================
+
+This software requires MATPOWER (https://matpower.org/),
+distributed under the 3-clause BSD license. MATPOWER is not
+included in this distribution, but test case data files derived
+from MATPOWER are included under their original BSD license.
+See THIRD-PARTY-NOTICES.md for details.

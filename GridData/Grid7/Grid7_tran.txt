@@ -1,0 +1,2 @@
+%	ID,	Name,	UseableFlag,	I,	J,	R,	X,	K,	Time
+	1,	T1,	1,	2,	4,	0.001,	0.040,	1.0,	5
