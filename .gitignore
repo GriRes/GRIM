@@ -1,0 +1,29 @@
+# ===== MATLAB =====
+*.asv
+*.autosave
+*.m~
+*.mex*
+*.mlappinstall
+*.mlpkginstall
+slprj/
+octave-workspace
+
+# ===== GRIM runtime outputs =====
+Monitoring/
+
+# ===== Large media (splash video) =====
+*.mp4
+*.avi
+
+# ===== OS junk =====
+.DS_Store
+__MACOSX/
+Thumbs.db
+Desktop.ini
+
+# ===== Editor =====
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
