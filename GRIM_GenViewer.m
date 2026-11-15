@@ -1,6 +1,6 @@
 % ************************************************************
 %    GRIM(TM) - Generic Restoration Intelligent Milestone
-%    Version 3.0.0 (2026)
+%    Version 4.0.0 (2026)
 %
 %    A tool of the GriRes(TM) Suite
 %    (Grid Resilience Suite)
@@ -9,7 +9,9 @@
 % SPDX-License-Identifier: GPL-3.0-or-later
 %
 % Author:   Dr. Francis Yunhe Hou
-% Contact:  yunhe.hou@gmail.com
+% Contact:  fyhou@vt.edu, yunhe.hou@gmail.com
+% Profile:  https://ece.vt.edu/people/profile/francis-hou.html
+% Homepage: https://francisyhou.github.io
 % Website:  https://github.com/GriRes/GRIM
 %
 % ============================================================
@@ -31,16 +33,16 @@
 % DUAL LICENSING:
 %   This software is also available under a commercial license for
 %   closed-source or proprietary use where GPL terms cannot be met.
-%   Contact: yunhe.hou@gmail.com
+%   Contact: fyhou@vt.edu, yunhe.hou@gmail.com
 %
 % ============================================================
 % AI-ASSISTED DEVELOPMENT NOTICE
 % ============================================================
 % Portions of this software were developed with the assistance of
-% AI-based programming tools (including OpenAI ChatGPT, Anthropic
-% Claude, and xAI Grok). All AI-generated code has been reviewed,
-% tested, and validated by the author. The author assumes full
-% responsibility for the correctness and quality of the final code.
+% Claude, an AI system made by Anthropic. All AI-generated code has
+% been reviewed, tested, and validated by the author. The author
+% assumes full responsibility for the correctness and quality of the
+% final code.
 %
 % ============================================================
 % HERITAGE & EVOLUTION
@@ -207,6 +209,22 @@ for i = 1:nDL
 end
 json = [json '],'];
 
+% --- LEG loads ---
+hasLEG_v = isfield(Grid.Load, 'LEG') && ~isempty(Grid.Load.LEG.ID);
+nLEG_v = 0;
+if hasLEG_v; nLEG_v = length(Grid.Load.LEG.ID); end
+json = [json '"legLoads":['];
+if hasLEG_v
+    legNames_v = ensureCell(Grid.Load.LEG.Name);
+    for i = 1:nLEG_v
+        json = [json sprintf('{"id":%d,"name":"%s","bus":%d,"P_nom":%.6f,"T_fuel_h":%.1f,"Priority":%d}', ...
+            i, legNames_v{i}, Grid.Load.LEG.BusID(i), ...
+            Grid.Load.LEG.P_nom(i), Grid.Load.LEG.T_fuel_h(i), Grid.Load.LEG.Priority(i))];
+        if i < nLEG_v; json = [json ',']; end
+    end
+end
+json = [json sprintf('],"nLEG":%d,', nLEG_v)];
+
 % --- OPF Monitor lookup ---
 hasMonitor = isfield(Grid, 'OPF_Monitor') && ~isempty(Grid.OPF_Monitor);
 opfByStep = containers.Map('KeyType', 'int32', 'ValueType', 'int32');
@@ -235,12 +253,12 @@ for s = 0:nSteps
     try dlPArr = double(Grid.Load.DispatchableLoad.P_Out.(fn));
     catch; dlPArr = zeros(1, nDL); end
 
-    busOn   = find(busOnArr);
-    linesOn = find(lineOnArr);
-    transOn = find(tranOnArr);
-    genOn   = find(genOnArr);
-    clOnIds = find(clOnArr);
-    dlOnIds = find(dlOnArr);
+    busOn   = find(busOnArr(:)');
+    linesOn = find(lineOnArr(:)');
+    transOn = find(tranOnArr(:)');
+    genOn   = find(genOnArr(:)');
+    clOnIds = find(clOnArr(:)');
+    dlOnIds = find(dlOnArr(:)');
 
     % New components
     if s > 0
@@ -253,13 +271,13 @@ for s = 0:nSteps
         prevTran = [];
         if nTran > 0; prevTran = double(Grid.Transformer.IsOn.(prevFn)); end
 
-        newBuses = find(busOnArr & ~prevBus);
-        newLines = find(lineOnArr & ~prevLine);
-        genStarted = find(genOnArr & ~prevGen);
-        newCL = find(clOnArr & ~prevCL);
-        newDL = find(dlOnArr & ~prevDL);
+        newBuses = find((busOnArr(:) & ~prevBus(:))');
+        newLines = find((lineOnArr(:) & ~prevLine(:))');
+        genStarted = find((genOnArr(:) & ~prevGen(:))');
+        newCL = find((clOnArr(:) & ~prevCL(:))');
+        newDL = find((dlOnArr(:) & ~prevDL(:))');
         newTrans = [];
-        if nTran > 0; newTrans = find(tranOnArr & ~prevTran); end
+        if nTran > 0; newTrans = find((tranOnArr(:) & ~prevTran(:))'); end
     else
         newBuses = busOn; newLines = linesOn; newTrans = transOn;
         genStarted = genOn; newCL = clOnIds; newDL = dlOnIds;
@@ -314,7 +332,7 @@ for s = 0:nSteps
     % genP dict
     sj = [sj '"genP":{'];
     for gi = 1:nGen
-        sj = [sj sprintf('"%d":%.6f', gi, genPArr(gi))];
+        sj = [sj sprintf('"%d":%.6f', gi, safeNum(genPArr(gi)))];
         if gi < nGen; sj = [sj ',']; end
     end
     sj = [sj '},'];
@@ -336,7 +354,7 @@ for s = 0:nSteps
         busIds = double(mon.bus_id);
         busVm  = double(mon.bus_Vm);
         for vi = 1:numel(busIds)
-            vEntries{end+1} = sprintf('"%d":%.6f', busIds(vi), busVm(vi));
+            vEntries{end+1} = sprintf('"%d":%.6f', busIds(vi), safeNum(busVm(vi)));
         end
     elseif s == 0
         for bi = busOn
@@ -354,7 +372,7 @@ for s = 0:nSteps
         for bf = 1:numel(mon.branch_from)
             bfEntries{end+1} = sprintf('{"from":%d,"to":%d,"Pf":%.6f,"Sf":%.6f}', ...
                 mon.branch_from(bf), mon.branch_to(bf), ...
-                abs(mon.branch_Pf(bf)), mon.branch_Sf(bf));
+                safeNum(abs(mon.branch_Pf(bf))), safeNum(mon.branch_Sf(bf)));
         end
     end
     sj = [sj strjoin(bfEntries, ',') '],'];
@@ -363,22 +381,54 @@ for s = 0:nSteps
     sj = [sj '"dlP":{'];
     dlEntries = {};
     for di = dlOnIds(:)'
-        dlEntries{end+1} = sprintf('"%d":%.6f', di, dlPArr(di));
+        dlEntries{end+1} = sprintf('"%d":%.6f', di, safeNum(dlPArr(di)));
     end
     sj = [sj strjoin(dlEntries, ',') '},'];
+
+    % legP dict and legOn array
+    sj = [sj '"legP":{'];
+    legPEntries = {};
+    if hasLEG_v
+        for li = 1:nLEG_v
+            lpg = GetStepValue(Grid, 'Grid.Load.LEG.p_grid', s);
+            if ~isempty(lpg)
+                legPEntries{end+1} = sprintf('"%d":%.6f', li, safeNum(lpg(li)));
+            end
+        end
+    end
+    sj = [sj strjoin(legPEntries, ',') '},'];
+    sj = [sj '"legOn":['];
+    legOnIds = {};
+    if hasLEG_v
+        llo = GetStepValue(Grid, 'Grid.Load.LEG.IsOn', s);
+        lpg2 = GetStepValue(Grid, 'Grid.Load.LEG.p_grid', s);
+        if ~isempty(llo)
+            for li = 1:nLEG_v
+                if llo(li) > 0 || (~isempty(lpg2) && lpg2(li) > 1e-8)
+                    legOnIds{end+1} = sprintf('%d', li);
+                end
+            end
+        end
+    end
+    sj = [sj strjoin(legOnIds, ',') '],'];
 
     % Totals
     totalGen  = sum(genPArr(genPArr > 0));
     totalCrank = sum(genPArr(genPArr < 0));
     clPon = sum(Grid.Load.CriticalLoad.P(clOnArr > 0));
     dlPon = sum(dlPArr(dlOnArr > 0));
-    totalLoad = clPon + dlPon;
+    legPon = 0;
+    if hasLEG_v
+        lpg3 = GetStepValue(Grid, 'Grid.Load.LEG.p_grid', s);
+        if ~isempty(lpg3); legPon = sum(lpg3(lpg3 > 0)); end
+    end
+    totalLoad = clPon + dlPon + legPon;
     totalLoss = 0;
     if hasMonitor && s > 0 && opfByStep.isKey(int32(s))
         totalLoss = double(Grid.OPF_Monitor(opfByStep(int32(s))).total_Ploss);
     end
 
-    sj = [sj sprintf('"totalGen":%.6f,"totalLoad":%.6f,"totalLoss":%.8f}', totalGen, totalLoad, totalLoss)];
+    sj = [sj sprintf('"totalGen":%.6f,"totalLoad":%.6f,"totalLoss":%.8f}', safeNum(totalGen), safeNum(totalLoad), safeNum(totalLoss))];
 
     json = [json sj];
     if s < nSteps; json = [json ',']; end
@@ -417,7 +467,7 @@ if ~isempty(nbsIdx)
 else
     M1 = 0; M2 = 0; M3 = 0;
 end
-json = [json sprintf('"milestones":{"M1":%.2f,"M2":%.2f,"M3":%.2f}', M1, M2, M3)];
+json = [json sprintf('"milestones":{"M1":%.2f,"M2":%.2f,"M3":%.2f}', safeNum(M1), safeNum(M2), safeNum(M3))];
 json = [json '}'];
 
 %% ===== Compute SVG viewBox =====
@@ -439,26 +489,68 @@ fprintf(fid, '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n');
 fprintf(fid, '<meta charset="UTF-8">\n');
 fprintf(fid, '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n');
 fprintf(fid, '<title>GRIM %s Viewer</title>\n', sysName);
-fprintf(fid, '<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0f1729;color:#e8edf5;font-family:''SF Mono'',''Fira Code'',''Cascadia Code'',''Consolas'',monospace}#root{min-height:100vh}</style>\n');
+fprintf(fid, '<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0f1729;color:#e8edf5;font-family:''SF Mono'',''Fira Code'',''Cascadia Code'',''Consolas'',monospace}#root{min-height:100vh}.grim-err{padding:40px;color:#ff6644;font-size:14px;white-space:pre-wrap}</style>\n');
+fprintf(fid, '<script>\n');
+fprintf(fid, 'window.onerror=function(msg,src,line,col,err){\n');
+fprintf(fid, '  var el=document.getElementById("root");\n');
+fprintf(fid, '  if(el){el.innerHTML="<div class=grim-err><h2>GRIM Viewer Error</h2><p>"+msg+"</p><p>Source: "+src+" line "+line+"</p>"+(err?"<pre>"+err.stack+"</pre>":"")+"</div>";}\n');
+fprintf(fid, '  return true;\n');
+fprintf(fid, '};\n');
+fprintf(fid, '</script>\n');
 fprintf(fid, '<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>\n');
 fprintf(fid, '<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>\n');
 fprintf(fid, '<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>\n');
-fprintf(fid, '</head>\n<body>\n<div id="root"></div>\n');
+fprintf(fid, '</head>\n<body>\n<div id="root"><div class="grim-err">Loading...</div></div>\n');
 
 % Embed data
-fprintf(fid, '<script>\nwindow.GRIM_DATA = %s;\n', json);
-fprintf(fid, 'window.GRIM_SYS = "%s";\n', sysName);
-fprintf(fid, 'window.GRIM_VB = "%s";\n</script>\n', viewBox);
+fprintf(fid, '<script>\ntry {\n  window.GRIM_DATA = %s;\n', json);
+fprintf(fid, '  window.GRIM_SYS = "%s";\n', sysName);
+fprintf(fid, '  window.GRIM_VB = "%s";\n', viewBox);
+fprintf(fid, '  if(!window.GRIM_DATA || !window.GRIM_DATA.steps) throw new Error("GRIM_DATA invalid or missing steps");\n');
+fprintf(fid, '} catch(e) {\n');
+fprintf(fid, '  document.getElementById("root").innerHTML = "<div class=grim-err><h2>Data Error</h2><pre>"+e.message+"\\n"+e.stack+"</pre></div>";\n');
+fprintf(fid, '}\n</script>\n');
 
-% React code
+% React code (Babel-compiled — don't wrap in try-catch, it breaks transpilation)
 fprintf(fid, '<script type="text/babel">\n');
 writeReactCode(fid);
-fprintf(fid, '</script>\n</body>\n</html>\n');
+fprintf(fid, '\n</script>\n');
+
+% Fallback: plain JS timeout check (cancelled once React renders)
+fprintf(fid, '<script>\n');
+fprintf(fid, 'window.__grimTimeout=setTimeout(function(){\n');
+fprintf(fid, '  var el=document.getElementById("root");\n');
+fprintf(fid, '  if(!el) return;\n');
+fprintf(fid, '  var inner=el.innerHTML.trim();\n');
+fprintf(fid, '  if(inner==="" || inner.indexOf("Loading")>=0){\n');
+fprintf(fid, '    var D=window.GRIM_DATA;\n');
+fprintf(fid, '    var info="<div class=grim-err><h2>GRIM Viewer: Render Timeout</h2>";\n');
+fprintf(fid, '    info+="<p>React did not render within 15 seconds.</p>";\n');
+fprintf(fid, '    info+="<p>GRIM_DATA exists: "+(!!D)+"</p>";\n');
+fprintf(fid, '    if(D){info+="<p>steps: "+(D.steps?D.steps.length:"MISSING")+"</p>";}\n');
+fprintf(fid, '    info+="<p>React loaded: "+(typeof React!=="undefined")+"</p>";\n');
+fprintf(fid, '    info+="<p>Babel loaded: "+(typeof Babel!=="undefined")+"</p>";\n');
+fprintf(fid, '    info+="<p>Please open this file in Chrome and check Console (F12) for errors.</p>";\n');
+fprintf(fid, '    info+="</div>";\n');
+fprintf(fid, '    el.innerHTML=info;\n');
+fprintf(fid, '  }\n');
+fprintf(fid, '}, 15000);\n');
+fprintf(fid, '</script>\n');
+
+fprintf(fid, '</body>\n</html>\n');
 
 fclose(fid);
 fprintf('Generated: %s\n', outFile);
 fprintf('Milestones: M1=%.1f, M2=%.1f, M3=%.1f\n', M1, M2, M3);
 fprintf('Open %s in any browser.\n', outFile);
+
+% Dump JSON data for diagnostics
+diagJsonFile = fullfile(outDir, sprintf('GRIM_Viewer_%s_data.json', sysName));
+fid_diag = fopen(diagJsonFile, 'w', 'n', 'UTF-8');
+if fid_diag > 0
+    fprintf(fid_diag, '%s', json);
+    fclose(fid_diag);
+end
 
 end % main function
 
@@ -479,6 +571,11 @@ end
 function s = arrJson(arr)
     if isempty(arr); s = '[]'; return; end
     s = ['[' strjoin(arrayfun(@(x) sprintf('%d',x), arr(:)', 'Uni', 0), ',') ']'];
+end
+
+function v = safeNum(x)
+% Replace NaN/Inf with 0 to prevent invalid JSON/JS output
+    if isnan(x) || isinf(x); v = 0; else; v = x; end
 end
 
 function c = ensureCell(x)
@@ -575,6 +672,20 @@ code = {
 'const SYS = window.GRIM_SYS;'
 'const VB = window.GRIM_VB;'
 ''
+'// Error boundary: show JS errors instead of black screen'
+'class ErrorBoundary extends React.Component {'
+'  constructor(props){super(props);this.state={error:null};}'
+'  static getDerivedStateFromError(e){return {error:e};}'
+'  render(){'
+'    if(this.state.error) return React.createElement("div",{style:{padding:40,color:"#ff6644",background:"#0f1729",fontFamily:"monospace"}},'
+'      React.createElement("h2",null,"GRIM Viewer Error"),'
+'      React.createElement("pre",{style:{whiteSpace:"pre-wrap",color:"#e8edf5"}},String(this.state.error)),'
+'      React.createElement("pre",{style:{whiteSpace:"pre-wrap",color:"#8899bb",marginTop:10}},this.state.error&&this.state.error.stack||"")'
+'    );'
+'    return this.props.children;'
+'  }'
+'}'
+''
 'const C={bg:"#0f1729",panel:"#162038",pb:"#1e3055",tp:"#e8edf5",ts:"#8899bb",tm:"#556688",'
 '  busOff:"#354058",busOffS:"#4a5a78",busPrev:"#1a6baa",busPrevS:"#3399dd",'
 '  busNew:"#00cc88",busNewS:"#33ffaa",busBS:"#e8a820",busBSS:"#ffcc44",'
@@ -585,6 +696,7 @@ code = {
 ''
 'const bsBuses = new Set(D.generators.filter(g=>g.bs).map(g=>g.bus));'
 'const bp = id => D.buses.find(b=>b.id===id);'
+'const sf = (v,d) => (typeof v==="number"&&isFinite(v))?v.toFixed(d):"--";'
 ''
 '// Compute generator offsets'
 'const genOffsets = {};'
@@ -614,6 +726,22 @@ code = {
 '    const ang = baseAng + cnt[ld.bus]*0.45;'
 '    cnt[ld.bus]++;'
 '    loadOffsets[ld.name] = {x:bus.x+Math.cos(ang)*45, y:bus.y+Math.sin(ang)*45};'
+'  });'
+'})();'
+''
+'const legOffsets = {};'
+'(function(){'
+'  const cx = D.buses.reduce((s,b)=>s+b.x,0)/D.buses.length;'
+'  const cy = D.buses.reduce((s,b)=>s+b.y,0)/D.buses.length;'
+'  const cnt = {};'
+'  D.legLoads.forEach(lg => {'
+'    if(!cnt[lg.bus]) cnt[lg.bus] = 0;'
+'    const bus = bp(lg.bus);'
+'    if(!bus) return;'
+'    const baseAng = Math.atan2(bus.y-cy,bus.x-cx) - Math.PI*0.4;'
+'    const ang = baseAng + cnt[lg.bus]*0.5;'
+'    cnt[lg.bus]++;'
+'    legOffsets[lg.id] = {x:bus.x+Math.cos(ang)*55, y:bus.y+Math.sin(ang)*55};'
 '  });'
 '})();'
 ''
@@ -702,6 +830,29 @@ code = {
 '  </g>;'
 '}'
 ''
+'function TopoLEG({leg, data}) {'
+'  const bus=bp(leg.bus);'
+'  if(!bus) return null;'
+'  const pOut=(data.legP&&data.legP[leg.id])||0;'
+'  const isOn=(data.legOn||[]).includes(leg.id);'
+'  const isRamp=pOut>1e-6&&!isOn;'
+'  const pct=leg.P_nom>0?Math.min(pOut/leg.P_nom,1):0;'
+'  const lp=legOffsets[leg.id]||{x:bus.x+50,y:bus.y-50};'
+'  const col=isOn?"#00ddff":isRamp?"#00aacc":"#405060";'
+'  const w=28,h=20;'
+'  return <g opacity={isOn||isRamp?1:0.35}>'
+'    <line x1={bus.x} y1={bus.y} x2={lp.x} y2={lp.y} stroke={col} strokeWidth={1} opacity={0.4}/>'
+'    {isRamp&&<rect x={lp.x-w/2-2} y={lp.y-h/2-2} width={w+4} height={h+4} rx={5} fill={col} opacity={0.12}/>}'
+'    <rect x={lp.x-w/2} y={lp.y-h/2} width={w} height={h} rx={4} fill={isOn||isRamp?"#0a1a2a":"#1a1a28"} stroke={col} strokeWidth={isOn?2:isRamp?1.5:0.8}/>'
+'    <text x={lp.x} y={lp.y-1} textAnchor="middle" dominantBaseline="middle" fill={col} fontSize={7} fontWeight={800}>DC</text>'
+'    <text x={lp.x} y={lp.y+8} textAnchor="middle" fill={col} fontSize={5} fontWeight={600}>{leg.name}</text>'
+'    {(isOn||isRamp)&&<><rect x={lp.x-w/2+2} y={lp.y+h/2+3} width={w-4} height={3} rx={1} fill="#111" opacity={0.8}/>'
+'    <rect x={lp.x-w/2+2} y={lp.y+h/2+3} width={(w-4)*pct} height={3} rx={1} fill={isOn?"#00ddff":"#00aacc"}/></>}'
+'    {isRamp&&<text x={lp.x} y={lp.y+h/2+12} textAnchor="middle" fill={col} fontSize={6} fontFamily="monospace">{(pct*100).toFixed(0)}%</text>}'
+'    {isOn&&<text x={lp.x} y={lp.y+h/2+12} textAnchor="middle" fill="#00ddff" fontSize={6} fontWeight={700}>DONE</text>}'
+'  </g>;'
+'}'
+''
 'function VoltBar({busId, voltage}) {'
 '  const dev=(voltage-1.0)*1000;'
 '  const w=Math.min(Math.abs(dev)*12,80);'
@@ -725,6 +876,7 @@ code = {
 '    if(e.key==="ArrowLeft") setStep(s=>Math.max(0,s-1));'
 '  },[]);'
 '  useEffect(()=>{window.addEventListener("keydown",handleKey);return()=>window.removeEventListener("keydown",handleKey);},[handleKey]);'
+'  useEffect(()=>{if(window.__grimTimeout){clearTimeout(window.__grimTimeout);window.__grimTimeout=null;}},[]);'
 ''
 '  const busStatus=useMemo(()=>{const m={};D.buses.forEach(b=>{if(data.newBuses.includes(b.id))m[b.id]="new";else if(bsBuses.has(b.id)&&data.busOn.includes(b.id))m[b.id]="bs";else if(data.busOn.includes(b.id))m[b.id]="on";else m[b.id]="off";});return m;},[step]);'
 '  const lineStatus=useMemo(()=>{const m={};D.lines.forEach(l=>{m[l.id]=data.newLines.includes(l.id)?"new":data.linesOn.includes(l.id)?"on":"off";});return m;},[step]);'
@@ -758,11 +910,12 @@ code = {
 '        {D.dispLoads.map(dl=><TopoLoad key={"dl"+dl.id} load={dl} data={data} isCrit={false}/>)}'
 '        {D.buses.map(b=><TopoBus key={"b"+b.id} bus={b} status={busStatus[b.id]} voltage={data.busV[b.id]}/>)}'
 '        {D.generators.map(g=><TopoGen key={"g"+g.id} gen={g} data={data}/>)}'
+'        {D.legLoads.map(lg=><TopoLEG key={"lg"+lg.id} leg={lg} data={data}/>)}'
 '      </svg>'
 '    </div>'
 ''
 '    <div style={{display:"flex",flexWrap:"wrap",gap:14,padding:"7px 20px",background:C.panel,borderTop:`1px solid ${C.pb}`,borderBottom:`1px solid ${C.pb}`,fontSize:11}}>'
-'      {[{c:C.busBS,l:"Black-start"},{c:C.busNew,l:"New this step"},{c:C.busPrev,l:"Energized"},{c:C.busOff,l:"De-energized",o:.5},{c:C.genCrank,l:"Cranking (-SR)"},{c:C.genRamp,l:"Ramping (+P)"},{c:C.tranPrev,l:"Transformer"},{c:C.loadOn,l:"Critical Load"},{c:"#ff8844",l:"Disp. Load"}].map(({c,l,o})=><div key={l} style={{display:"flex",alignItems:"center",gap:5,opacity:o||1}}><div style={{width:12,height:12,borderRadius:3,background:c}}/><span style={{color:C.ts}}>{l}</span></div>)}'
+'      {[{c:C.busBS,l:"Black-start"},{c:C.busNew,l:"New this step"},{c:C.busPrev,l:"Energized"},{c:C.busOff,l:"De-energized",o:.5},{c:C.genCrank,l:"Cranking (-SR)"},{c:C.genRamp,l:"Ramping (+P)"},{c:C.tranPrev,l:"Transformer"},{c:C.loadOn,l:"Critical Load"},{c:"#ff8844",l:"Disp. Load"},{c:"#00ddff",l:"AIDC (LEG)"}].map(({c,l,o})=><div key={l} style={{display:"flex",alignItems:"center",gap:5,opacity:o||1}}><div style={{width:12,height:12,borderRadius:3,background:c}}/><span style={{color:C.ts}}>{l}</span></div>)}'
 '    </div>'
 ''
 '    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,padding:"12px 16px"}}>'
@@ -824,6 +977,7 @@ code = {
 '        </tr></thead><tbody>'
 '          {D.critLoads.map(cl=>{const isOn=data.critLoadsOn.includes(cl.id),isNew=(data.newCL||[]).includes(cl.id);return <tr key={"c"+cl.id} style={{background:isNew?"rgba(255,68,136,0.08)":"transparent",borderBottom:`1px solid ${C.pb}`}}><td style={ss.td(isOn?C.loadOn:C.tm)}><b>{cl.name}</b></td><td style={ss.td()}>{cl.bus}</td><td style={{...ss.td(isOn?C.tp:C.tm),fontFamily:"monospace"}}>{isOn?cl.P.toFixed(3):"--"}</td><td style={{...ss.td(C.loadOn),fontSize:9}}>Critical</td><td style={{...ss.td(isNew?C.accent:isOn?C.loadOn:C.tm),fontSize:10}}>{isNew?"* NEW":isOn?"ON Served":"-- Waiting"}</td></tr>;})}'
 '          {D.dispLoads.map(dl=>{const isOn=data.dispLoadsOn.includes(dl.id),isNew=(data.newDL||[]).includes(dl.id),pOut=(data.dlP&&data.dlP[dl.id])||0;return <tr key={"d"+dl.id} style={{background:isNew?"rgba(255,136,68,0.08)":"transparent",borderBottom:`1px solid ${C.pb}`}}><td style={ss.td(isOn?"#ff8844":C.tm)}><b>{dl.name}</b></td><td style={ss.td()}>{dl.bus}</td><td style={{...ss.td(isOn?C.tp:C.tm),fontFamily:"monospace"}}>{isOn?pOut.toFixed(3):"--"}</td><td style={{...ss.td("#ff8844"),fontSize:9}}>Disp.</td><td style={{...ss.td(isNew?C.accent:isOn?"#ff8844":C.tm),fontSize:10}}>{isNew?"* NEW":isOn?"ON Active":"-- Waiting"}</td></tr>;})}'
+'          {D.legLoads.map(lg=>{const isOn=(data.legOn||[]).includes(lg.id),pOut=(data.legP&&data.legP[lg.id])||0,pct=lg.P_nom>0?(pOut/lg.P_nom*100):0;return <tr key={"lg"+lg.id} style={{borderBottom:`1px solid ${C.pb}`}}><td style={ss.td(isOn?"#00ddff":pOut>0?"#00aacc":C.tm)}><b>{lg.name}</b></td><td style={ss.td()}>{lg.bus}</td><td style={{...ss.td(isOn?C.tp:pOut>0?"#00ddff":C.tm),fontFamily:"monospace"}}>{pOut>0?pOut.toFixed(4):"--"}/{lg.P_nom.toFixed(3)}</td><td style={{...ss.td("#00ddff"),fontSize:9}}>LEG/AIDC</td><td style={{...ss.td(isOn?C.accent:pOut>0?"#00ddff":C.tm),fontSize:10}}>{isOn?"DONE "+pct.toFixed(0)+"%":pOut>0?"RAMP "+pct.toFixed(0)+"%":"-- Waiting"}</td></tr>;})}'
 '        </tbody></table></div>'
 ''
 '      <div style={{background:C.panel,border:`1px solid ${C.pb}`,borderRadius:6,overflow:"hidden"}}>'
@@ -840,7 +994,7 @@ code = {
 '  </div>;'
 '}'
 ''
-'ReactDOM.render(<App/>, document.getElementById("root"));'
+'ReactDOM.render(<ErrorBoundary><App/></ErrorBoundary>, document.getElementById("root"));'
 };
 
 for i = 1:numel(code)

@@ -1,0 +1,2 @@
+%	ID,	Name,	BusID,	P_nom,	Q_nom,	Priority,	T_fuel_h,	Delta_min,	R_max,	P_gen
+	1,	DC1,	4,	0.10,	0.03,	1,		8.0,		10,		0.002,	0.12

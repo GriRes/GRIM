@@ -1,4 +1,4 @@
-% GRIM(TM) — Generic Restoration Intelligent Milestone v3.0.0
+% GRIM(TM) — Generic Restoration Intelligent Milestone Version 4.0.0
 % A tool of the GriRes(TM) Suite (Grid Resilience Suite)
 %
 % Copyright (c) 2017-2026 Francis Yunhe Hou
@@ -143,7 +143,7 @@ fid = fopen(reportFile, 'w');
 
 fprintf(fid, '# GRIM Multi-System Stress Test Report\n\n');
 fprintf(fid, '**Date:** %s  \n', datestr(now));
-fprintf(fid, '**GRIM Version:** 3.0.0  \n');
+fprintf(fid, '**GRIM Version:** Version 4.0.0  \n');
 fprintf(fid, '**MATLAB:** %s  \n', version);
 fprintf(fid, '**Total time:** %.1f seconds  \n\n', tElapsed);
 

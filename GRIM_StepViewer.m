@@ -1,6 +1,6 @@
 % ************************************************************
 %    GRIM(TM) - Generic Restoration Intelligent Milestone
-%    Version 3.0.0 (2026)
+%    Version 4.0.0 (2026)
 %
 %    A tool of the GriRes(TM) Suite
 %    (Grid Resilience Suite)
@@ -9,7 +9,9 @@
 % SPDX-License-Identifier: GPL-3.0-or-later
 %
 % Author:   Dr. Francis Yunhe Hou
-% Contact:  yunhe.hou@gmail.com
+% Contact:  fyhou@vt.edu, yunhe.hou@gmail.com
+% Profile:  https://ece.vt.edu/people/profile/francis-hou.html
+% Homepage: https://francisyhou.github.io
 % Website:  https://github.com/GriRes/GRIM
 %
 % ============================================================
@@ -31,16 +33,16 @@
 % DUAL LICENSING:
 %   This software is also available under a commercial license for
 %   closed-source or proprietary use where GPL terms cannot be met.
-%   Contact: yunhe.hou@gmail.com
+%   Contact: fyhou@vt.edu, yunhe.hou@gmail.com
 %
 % ============================================================
 % AI-ASSISTED DEVELOPMENT NOTICE
 % ============================================================
 % Portions of this software were developed with the assistance of
-% AI-based programming tools (including OpenAI ChatGPT, Anthropic
-% Claude, and xAI Grok). All AI-generated code has been reviewed,
-% tested, and validated by the author. The author assumes full
-% responsibility for the correctness and quality of the final code.
+% Claude, an AI system made by Anthropic. All AI-generated code has
+% been reviewed, tested, and validated by the author. The author
+% assumes full responsibility for the correctness and quality of the
+% final code.
 %
 % ============================================================
 % HERITAGE & EVOLUTION
@@ -193,6 +195,30 @@ dlName = Grid.Load.DispatchableLoad.Name;
 if ~iscell(genName); genName = cellstr(genName); end
 if ~iscell(clName);  clName  = cellstr(clName); end
 if ~iscell(dlName);  dlName  = cellstr(dlName); end
+
+% LEG data (backward compatible)
+hasLEG_sv = isfield(Grid.Load, 'LEG') && ~isempty(Grid.Load.LEG.ID);
+nLEG_sv = 0;
+legBus_sv = []; legPnom_sv = []; legName_sv = {};
+legPgrid = []; legIsOn_sv = [];
+if hasLEG_sv
+    nLEG_sv    = numel(Grid.Load.LEG.ID);
+    legBus_sv  = double(Grid.Load.LEG.BusID);
+    legPnom_sv = Grid.Load.LEG.P_nom;
+    legName_sv = Grid.Load.LEG.Name;
+    if ~iscell(legName_sv); legName_sv = cellstr(legName_sv); end
+    legPgrid   = zeros(nLEG_sv, nSteps+1);
+    legIsOn_sv = zeros(nLEG_sv, nSteps+1);
+    for s2 = 0:nSteps
+        fn2 = sprintf('Step_%d', s2);
+        if isfield(Grid.Load.LEG.p_grid, fn2)
+            legPgrid(:, s2+1) = Grid.Load.LEG.p_grid.(fn2);
+        end
+        if isfield(Grid.Load.LEG.IsOn, fn2)
+            legIsOn_sv(:, s2+1) = Grid.Load.LEG.IsOn.(fn2);
+        end
+    end
+end
 
 % Pre-compute BS bus set
 bsBuses = genBus(genBS == 1);
@@ -545,6 +571,70 @@ drawStep(fig, 0);
             end
         end
 
+        % Draw LEG (AIDC) loads
+        if hasLEG_sv
+            for li = 1:nLEG_sv
+                bi = legBus_sv(li);
+                bx = pos(bi,1); by = pos(bi,2);
+                % Offset similar to loads but opposite side
+                cx = mean(pos(:,1)); cy = mean(pos(:,2));
+                ang = atan2(by-cy, bx-cx) - 0.5 - (li-1)*0.4;
+                lx = bx + 0.22*cos(ang);
+                ly = by + 0.22*sin(ang);
+
+                pg  = legPgrid(li, si);
+                lon = legIsOn_sv(li, si);
+                pct = 0;
+                if legPnom_sv(li) > 0; pct = pg / legPnom_sv(li); end
+                isRamp = pg > 1e-6 && lon == 0;
+                isDone = lon > 0;
+
+                if isDone
+                    lcol = [0 0.85 1];     % bright cyan
+                elseif isRamp
+                    lcol = [0 0.65 0.8];   % medium cyan
+                else
+                    lcol = [0.25 0.30 0.38]; % dim
+                end
+
+                % Connection line
+                plot(axT, [bx lx], [by ly], '-', 'Color', lcol*0.6, 'LineWidth', 0.8);
+
+                % Rectangle with "DC" label
+                w = 0.06; h = 0.04;
+                patch(axT, [lx-w lx+w lx+w lx-w], [ly-h ly-h ly+h ly+h], ...
+                    lcol*0.15, 'EdgeColor', lcol, 'LineWidth', isDone*2+isRamp*1.5+0.5);
+
+                text(axT, lx, ly+0.005, 'DC', ...
+                    'FontSize', 7, 'Color', lcol, 'FontWeight', 'bold', ...
+                    'HorizontalAlignment', 'center');
+                text(axT, lx, ly-h-0.025, legName_sv{li}, ...
+                    'FontSize', 6, 'Color', lcol, 'FontWeight', 'bold', ...
+                    'HorizontalAlignment', 'center');
+
+                % Progress bar
+                if isRamp || isDone
+                    barW = 0.10; barH = 0.012;
+                    barX = lx - barW/2; barY = ly + h + 0.01;
+                    patch(axT, [barX barX+barW barX+barW barX], ...
+                        [barY barY barY+barH barY+barH], [0.1 0.1 0.12], ...
+                        'EdgeColor', 'none');
+                    fillW = barW * min(pct, 1);
+                    if fillW > 0
+                        patch(axT, [barX barX+fillW barX+fillW barX], ...
+                            [barY barY barY+barH barY+barH], lcol, ...
+                            'EdgeColor', 'none');
+                    end
+                    % Percentage label
+                    pctStr = sprintf('%.0f%%', pct*100);
+                    if isDone; pctStr = 'DONE'; end
+                    text(axT, lx, barY+barH+0.02, pctStr, ...
+                        'FontSize', 6, 'Color', lcol, 'FontWeight', 'bold', ...
+                        'HorizontalAlignment', 'center');
+                end
+            end
+        end
+
         axis(axT, 'equal');
         xl = [min(pos(:,1))-0.3, max(pos(:,1))+0.3];
         yl = [min(pos(:,2))-0.3, max(pos(:,2))+0.3];
@@ -669,6 +759,25 @@ drawStep(fig, 0);
             '  P_gen(+) = %.4f pu    P_crank(-) = %.4f pu    P_crit_load = %.4f pu    Net = %.4f pu\n'], ...
             t, nBusOnNow, nBus, nLineOnNow, nLine, nTranOnNow, nTran, nGenOnNow, nGen, nCLonNow, nCL, ...
             totalGen, totalCrank, clPon, totalGen + totalCrank - clPon);
+
+        % Add LEG status line
+        if hasLEG_sv
+            legInfoParts = {};
+            for li = 1:nLEG_sv
+                pg  = legPgrid(li, si);
+                lon = legIsOn_sv(li, si);
+                pct = 0;
+                if legPnom_sv(li) > 0; pct = pg / legPnom_sv(li) * 100; end
+                if lon > 0
+                    legInfoParts{end+1} = sprintf('%s: DONE (%.3f pu)', legName_sv{li}, pg); %#ok<AGROW>
+                elseif pg > 1e-6
+                    legInfoParts{end+1} = sprintf('%s: RAMP %.0f%% (%.3f/%.3f)', legName_sv{li}, pct, pg, legPnom_sv(li)); %#ok<AGROW>
+                else
+                    legInfoParts{end+1} = sprintf('%s: Waiting', legName_sv{li}); %#ok<AGROW>
+                end
+            end
+            info = [info sprintf('  AIDC(LEG): %s\n', strjoin(legInfoParts, '  |  '))];
+        end
 
         if s == nSteps
             % Show milestones

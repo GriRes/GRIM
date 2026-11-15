@@ -1,6 +1,6 @@
 % ************************************************************
 %    GRIM(TM) - Generic Restoration Intelligent Milestone
-%    Version 3.0.0 (2026)
+%    Version 4.0.0 (2026)
 %
 %    A tool of the GriRes(TM) Suite
 %    (Grid Resilience Suite)
@@ -9,7 +9,9 @@
 % SPDX-License-Identifier: GPL-3.0-or-later
 %
 % Author:   Dr. Francis Yunhe Hou
-% Contact:  yunhe.hou@gmail.com
+% Contact:  fyhou@vt.edu, yunhe.hou@gmail.com
+% Profile:  https://ece.vt.edu/people/profile/francis-hou.html
+% Homepage: https://francisyhou.github.io
 % Website:  https://github.com/GriRes/GRIM
 %
 % ============================================================
@@ -31,16 +33,16 @@
 % DUAL LICENSING:
 %   This software is also available under a commercial license for
 %   closed-source or proprietary use where GPL terms cannot be met.
-%   Contact: yunhe.hou@gmail.com
+%   Contact: fyhou@vt.edu, yunhe.hou@gmail.com
 %
 % ============================================================
 % AI-ASSISTED DEVELOPMENT NOTICE
 % ============================================================
 % Portions of this software were developed with the assistance of
-% AI-based programming tools (including OpenAI ChatGPT, Anthropic
-% Claude, and xAI Grok). All AI-generated code has been reviewed,
-% tested, and validated by the author. The author assumes full
-% responsibility for the correctness and quality of the final code.
+% Claude, an AI system made by Anthropic. All AI-generated code has
+% been reviewed, tested, and validated by the author. The author
+% assumes full responsibility for the correctness and quality of the
+% final code.
 %
 % ============================================================
 % HERITAGE & EVOLUTION

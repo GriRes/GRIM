@@ -30,7 +30,9 @@ This software is available under two licensing options:
    Please contact:
 
      Dr. Francis Yunhe Hou
-     Email: yunhe.hou@gmail.com
+     Email: fyhou@vt.edu, yunhe.hou@gmail.com
+     Profile: https://ece.vt.edu/people/profile/francis-hou.html
+     Homepage: https://francisyhou.github.io
 
    Commercial licensing terms are negotiated on a case-by-case
    basis and may include support, warranty, and customization.
@@ -65,10 +67,10 @@ AI-ASSISTED DEVELOPMENT
 ========================
 
 Portions of this software were developed with the assistance
-of AI-based programming tools (including OpenAI ChatGPT,
-Anthropic Claude, and xAI Grok). All AI-generated code has been reviewed,
-tested, and validated by the author. The author assumes full
-responsibility for the correctness and quality of the final code.
+of Claude, an AI system made by Anthropic. All AI-generated code
+has been reviewed, tested, and validated by the author. The author
+assumes full responsibility for the correctness and quality of the
+final code.
 
 
 THIRD-PARTY DEPENDENCIES

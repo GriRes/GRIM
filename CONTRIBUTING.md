@@ -25,7 +25,7 @@ By submitting a pull request or other contribution to this project, you agree to
 
 3. **GPL-3.0 distribution**: Your contribution will be distributed as part of this project under the GPL-3.0-or-later license. The additional rights granted above allow the maintainer to offer the combined work under commercial license terms as well.
 
-This CLA is necessary to maintain the dual-licensing model of this project. If you have questions, please contact [yunhe.hou@gmail.com](mailto:yunhe.hou@gmail.com).
+This CLA is necessary to maintain the dual-licensing model of this project. If you have questions, please contact [fyhou@vt.edu](mailto:fyhou@vt.edu) or [yunhe.hou@gmail.com](mailto:yunhe.hou@gmail.com).
 
 ## Code of Conduct
 

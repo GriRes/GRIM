@@ -1,4 +1,4 @@
-% GRIM(TM) — Generic Restoration Intelligent Milestone v3.0.0
+% GRIM(TM) — Generic Restoration Intelligent Milestone Version 4.0.0
 % A tool of the GriRes(TM) Suite (Grid Resilience Suite)
 %
 % Copyright (c) 2017-2026 Francis Yunhe Hou
@@ -108,15 +108,69 @@ if ~isempty(genEntries)
     genEntries = genEntries(idx);
 end
 
-%% ---- Combine: qualifying CLs first, then gens ----
-if isempty(clEntries) && isempty(genEntries)
+%% ---- LEG in BD, not yet fully reconnected ----
+urgentLEG = struct('type',{},'id',{},'bus',{},'sortKey',{},'priority',{});
+normalLEG = struct('type',{},'id',{},'bus',{},'sortKey',{},'priority',{});
+
+if isfield(Grid.Load, 'LEG') && ~isempty(Grid.Load.LEG.ID)
+    legOn     = GetStepValue(Grid, 'Grid.Load.LEG.IsOn', Grid.step - 1);
+    leg_pgrid = GetStepValue(Grid, 'Grid.Load.LEG.p_grid', Grid.step - 1);
+    legU      = GetStepValue(Grid, 'Grid.Load.LEG.U', Grid.step - 1);
+    legTrem   = GetStepValue(Grid, 'Grid.Load.LEG.T_remain', Grid.step - 1);
+
+    % LEGs whose bus is in the BD and not yet fully reconnected
+    toLEGBusSet = intersect(double(Grid.Load.LEG.BusID), Grid.Bus.BusSet);
+    legFilter   = ismember(double(Grid.Load.LEG.BusID), toLEGBusSet);
+    toLEGSet    = Grid.Load.LEG.ID(legFilter > 0);
+    toLEGSet    = toLEGSet(legOn(toLEGSet) == 0);
+
+    dt = Grid.Parameters.TimeStep;
+    for i = 1:length(toLEGSet)
+        legID = toLEGSet(i);
+        ramp_increment = Grid.Load.LEG.R_max(legID) * dt;
+        current_pgrid  = leg_pgrid(legID);
+        remaining      = Grid.Load.LEG.P_nom(legID) - current_pgrid;
+        step_demand    = min(ramp_increment, remaining);
+
+        % Qualifying check: grid can absorb the step increment
+        if totalPgen > (current_pgrid + step_demand)
+            e.type     = 'leg';
+            e.id       = double(legID);
+            e.bus      = double(Grid.Load.LEG.BusID(legID));
+            e.sortKey  = legU(legID);   % urgency (higher = more urgent)
+            e.priority = double(Grid.Load.LEG.Priority(legID));
+
+            % Dual-layer: urgent if T_remain < 2 * Delta_min
+            urgencyThreshold = 2 * Grid.Load.LEG.Delta_min(legID);
+            if legTrem(legID) < urgencyThreshold
+                urgentLEG(end+1) = e;  %#ok<AGROW>
+                fprintf('  [LEG PRI] LEG %d URGENT (T_rem=%.0f < %.0f)\n', ...
+                    legID, legTrem(legID), urgencyThreshold);
+            else
+                normalLEG(end+1) = e;  %#ok<AGROW>
+            end
+        end
+    end
+
+    % Sort each group by urgency DESCENDING
+    if ~isempty(urgentLEG)
+        [~, idx] = sort([urgentLEG.sortKey], 'descend');
+        urgentLEG = urgentLEG(idx);
+    end
+    if ~isempty(normalLEG)
+        [~, idx] = sort([normalLEG.sortKey], 'descend');
+        normalLEG = normalLEG(idx);
+    end
+end
+
+%% ---- Combine: dual-layer priority ----
+%  Normal:  [CL, Gen, normalLEG]   — build grid first, LEG ramps last
+%  Urgent:  [urgentLEG, CL, Gen, normalLEG] — fuel-critical LEGs jump queue
+allEntries = [urgentLEG, clEntries, genEntries, normalLEG];
+if isempty(allEntries)
     Grid.PriorityList = struct('type',{},'id',{},'bus',{},'sortKey',{},'priority',{});
-elseif isempty(clEntries)
-    Grid.PriorityList = genEntries;
-elseif isempty(genEntries)
-    Grid.PriorityList = clEntries;
 else
-    Grid.PriorityList = [clEntries, genEntries];
+    Grid.PriorityList = allEntries;
 end
 
 end

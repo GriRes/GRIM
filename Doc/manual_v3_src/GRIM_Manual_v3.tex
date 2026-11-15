@@ -1,0 +1,1869 @@
+% GRIM v3.0.0 User Manual
+% Compile with XeLaTeX on Overleaf
+\documentclass[a4paper,11pt]{article}
+
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
+
+\usepackage{geometry}
+\geometry{left=2.5cm,right=2.5cm,top=2.8cm,bottom=2.8cm}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{graphicx}
+\graphicspath{{figures/}{./}}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!70!black,citecolor=green!50!black,urlcolor=blue!60!black}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{listings,skins,breakable}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage{fancyvrb}
+\usepackage{tocloft}
+\usepackage{tabularx}
+\usepackage[normalem]{ulem}
+
+% ===== Style settings =====
+\definecolor{codeblue}{RGB}{0,80,160}
+\definecolor{codegray}{RGB}{100,100,100}
+\definecolor{codegreen}{RGB}{0,120,60}
+\definecolor{codebg}{RGB}{248,248,248}
+\definecolor{grim-blue}{RGB}{25,65,120}
+\definecolor{grim-red}{RGB}{180,40,40}
+\definecolor{step-green}{RGB}{40,130,60}
+\definecolor{warn-orange}{RGB}{200,120,0}
+\definecolor{grim-teal}{RGB}{0,139,165}
+
+\lstset{
+  basicstyle=\small\ttfamily,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{codeblue}\bfseries,
+  commentstyle=\color{codegreen}\itshape,
+  stringstyle=\color{grim-red},
+  numbers=left,
+  numberstyle=\tiny\color{codegray},
+  frame=single,
+  rulecolor=\color{codegray!40},
+  breaklines=true,
+  tabsize=4,
+  language=Matlab,
+  showstringspaces=false,
+  xleftmargin=2em,
+  framexleftmargin=1.5em,
+}
+
+\newtcolorbox{notebox}[1][]{
+  colback=blue!5!white, colframe=grim-blue!70!black,
+  fonttitle=\bfseries, title={Note}, #1
+}
+\newtcolorbox{warnbox}[1][]{
+  colback=red!5!white, colframe=grim-red!80!black,
+  fonttitle=\bfseries, title={Warning}, #1
+}
+\newtcolorbox{tipbox}[1][]{
+  colback=green!5!white, colframe=step-green!80!black,
+  fonttitle=\bfseries, title={Tip}, #1
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textsf{GRIM\textsuperscript{TM} v3.0.0 User Manual}}
+\fancyhead[R]{\small\textsf{\thepage}}
+\fancyfoot[C]{\small\textsf{Copyright \copyright{} 2017--2026 Francis Yunhe Hou}}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\titleformat{\section}{\Large\bfseries\sffamily\color{grim-blue}}{\thesection}{1em}{}
+\titleformat{\subsection}{\large\bfseries\sffamily\color{grim-blue!80!black}}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily}{\thesubsubsection}{1em}{}
+
+% ===== Custom commands =====
+\newcommand{\menu}[1]{\texttt{\textbf{#1}}}
+\newcommand{\btn}[1]{\fcolorbox{gray!60}{gray!10}{\small\textsf{#1}}}
+\newcommand{\fname}[1]{\texttt{#1}}
+\newcommand{\fpath}[1]{\texttt{\small #1}}
+\newcommand{\TM}{\textsuperscript{TM}}
+\newcommand{\GRIM}{GRIM\TM}
+\newcommand{\GriRes}{GriRes\TM}
+
+% ===== Document begins =====
+\begin{document}
+
+% ===== Cover page =====
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  % Logo at top centre (moved up)
+  \node[anchor=north] at ([yshift=-0.5cm]current page.north)
+    {\includegraphics[width=2.2cm]{grires_logo.png}};
+  % Dark blue header band
+  \fill[grim-blue] ([yshift=-3.5cm]current page.north west) rectangle ([yshift=-14.5cm]current page.north east);
+  % Orange accent stripe
+  \fill[warn-orange] ([yshift=-14.5cm]current page.north west) rectangle ([yshift=-14.85cm]current page.north east);
+  % Subtle decorative circles
+  \fill[white,opacity=0.04] ([xshift=-2cm,yshift=-5.5cm]current page.north east) circle (6cm);
+  \fill[white,opacity=0.03] ([xshift=3cm,yshift=-12.5cm]current page.north west) circle (4cm);
+  % Title block — TM with moderate raise
+  \node[anchor=west, white] at ([xshift=2.5cm,yshift=-7.2cm]current page.north west)
+    {\fontsize{56}{62}\selectfont\bfseries\sffamily GRIM\raisebox{0.75em}{\fontsize{14}{16}\selectfont\textsuperscript{TM}}};
+  \node[anchor=west, white] at ([xshift=2.5cm,yshift=-9.2cm]current page.north west)
+    {\LARGE\sffamily Generic Restoration Intelligent Milestone};
+  \node[anchor=west, white!80] at ([xshift=2.5cm,yshift=-10.6cm]current page.north west)
+    {\large\sffamily A Tool of the GriRes\textsuperscript{TM} Suite};
+  \node[anchor=west, white!60] at ([xshift=2.5cm,yshift=-11.3cm]current page.north west)
+    {\normalsize\sffamily Grid Resilience Suite};
+  % Horizontal rule above license text
+  \draw[black!30, line width=0.4pt] ([yshift=3.8cm,xshift=-2cm]current page.south) -- ([yshift=3.8cm,xshift=2cm]current page.south);
+  % License info pinned to page bottom
+  \node[anchor=south] at ([yshift=2.8cm]current page.south)
+    {\small\sffamily\color{black!50} Free and open-source under GPL-3.0-or-later};
+  \node[anchor=south] at ([yshift=2.2cm]current page.south)
+    {\small\sffamily\color{black!50} Commercial license available for proprietary use};
+\end{tikzpicture}
+
+\vspace*{13cm}
+
+{\fontsize{30}{36}\selectfont\bfseries\sffamily\color{grim-blue} User Manual}
+
+\vspace{0.8cm}
+
+{\Large\sffamily Version 3.0.0 \hspace{0.5cm}|\hspace{0.5cm} February 2026}
+
+\vspace{2.5cm}
+
+\begin{center}
+{\Large\bfseries\sffamily Dr.\ Francis Yunhe Hou}\\[0.2cm]
+{\small\sffamily \url{yunhe.hou@gmail.com}}\\[0.1cm]
+{\small\sffamily \url{https://github.com/GriRes/GRIM}}
+\end{center}
+
+\end{titlepage}
+
+% ===== Table of contents =====
+\tableofcontents
+\newpage
+
+% ====================================================================
+\section*{Preface}
+\addcontentsline{toc}{section}{Preface}
+% ====================================================================
+
+\begingroup
+\large
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.2em}
+
+The development of the Generic Restoration Intelligent Milestone (GRIM) traces its roots to a profound legacy of innovation in power system restoration. It transforms what was once a domain heavily reliant on empirical expertise into a realm of rigorous, computable methodologies.
+
+We extend our deepest gratitude to Prof.\ Chen-Ching Liu for his visionary genius in conceiving the Generic Restoration Milestone (GRM) methodology. This methodology elegantly bridges theoretical rigour with practical applicability, enabling systematic and efficient recovery strategies.
+
+We gratefully acknowledge the Electric Power Research Institute (EPRI) and its outstanding project managers: Dr.\ Pei Zhang, Dr.\ Shanshan Liu, and Dr.\ Kai Sun. Their steadfast support spanned more than a decade. They shared invaluable industrial insights and sustained funding that proved instrumental in the successful development of the first five versions of the System Restoration Navigator (SRN).
+
+Special appreciation goes to Prof.\ Zhijun Qin for his pivotal role in developing all versions of the Healing Touch for Power Systems (HITS) toolbox. His original contributions to SRN laid essential groundwork for subsequent advancements.
+
+Furthermore, we honor Prof.\ Felix Wu for his pioneering systemic insights into power system restoration challenges, which have inspired generations of research.
+
+Finally, we acknowledge Prof.\ Wei Sun's steadfast leadership in the IEEE Power \& Energy Society (PES) Task Forces and Working Groups dedicated to restoration topics. His enduring guidance has fostered a collaborative ecosystem for progress in grid resilience.
+
+GRIM stands on the shoulders of these collective contributions. It is our sincere aspiration that, as an accessible open-source platform, it will faithfully carry forward this shared legacy in service of power system resilience worldwide.
+
+\endgroup
+
+
+% ====================================================================
+\clearpage
+\section{The GriRes\texorpdfstring{\TM}{(TM)} Suite}\label{sec:grires}
+% ====================================================================
+
+\subsection{What is GriRes?}
+
+\textbf{GriRes\TM} (Grid Resilience Suite) is a comprehensive, modular software ecosystem designed for power system resilience analysis, planning, and restoration. Developed by Dr.\ Francis Yunhe Hou, GriRes provides an integrated framework of tools that address the full lifecycle of grid resilience---from proactive planning under uncertainty to real-time restoration decision support following major disturbances.
+
+The suite is designed with a philosophy of \emph{modular specialisation}: each tool within GriRes addresses a distinct aspect of grid resilience while sharing common data formats, mathematical foundations, and user interface paradigms. This allows researchers and practitioners to deploy individual tools independently or combine them for end-to-end resilience workflows.
+
+\subsection{GriRes Tools and the Role of GRIM}
+
+\GRIM{} (Generic Restoration Intelligent Milestone) is the \textbf{first publicly released tool} within the GriRes suite. It focuses on the \emph{restoration phase}: given a blackout scenario, GRIM computes the optimal sequence and timing of generator cranking, load pickup, and network energisation to restore the system as quickly and reliably as possible.
+
+Within the broader GriRes ecosystem, GRIM occupies a central role:
+
+\begin{itemize}[nosep]
+  \item \textbf{Pre-event planning:} GRIM can be used to evaluate different restoration strategies, compare black-start configurations, and identify bottlenecks in the restoration process \emph{before} an event occurs.
+  \item \textbf{Post-event decision support:} During an actual blackout, GRIM provides operators with milestone time estimates, priority-ordered restoration sequences, and OPF-validated power flow feasibility at each step.
+  \item \textbf{Training and education:} GRIM's GUI, detailed diagnostic outputs, and step-by-step visualisation make it an excellent tool for training operators and educating students about restoration procedures.
+\end{itemize}
+
+Future GriRes tools under development will address complementary aspects such as resilience quantification, stochastic restoration planning under uncertainty, and decision-dependent uncertainty (DDU) frameworks for renewable-integrated grids.
+
+\subsection{Trademarks}
+
+GRIM\TM{} and GriRes\TM{} are trademarks of Francis Yunhe Hou.
+
+
+% ====================================================================
+\clearpage
+\section{Overview}\label{sec:overview}
+% ====================================================================
+
+\subsection{Introduction}
+
+GRIM (Generic Restoration Intelligent Milestone) is a MATLAB-based decision support tool for power system black-start restoration. Given the system topology, generator parameters, load data, and black-start unit information, GRIM automatically computes the critical milestone time points during the restoration process, including:
+\begin{itemize}[nosep]
+  \item \textbf{M1}: The time at which all non-black-start (NBS) generators have begun cranking and all critical loads are connected
+  \item \textbf{M2}: The time at which all NBS generators have completed cranking
+  \item \textbf{M3}: The time at which all NBS generators have reached their minimum output
+\end{itemize}
+
+At each step, GRIM invokes MATPOWER as its core optimal power flow (OPF) computation engine to verify system operational feasibility, ensuring that voltage limits, power balance, and generator output constraints are satisfied. By leveraging MATPOWER's mature and well-validated interior-point solver for AC-OPF, GRIM inherits robust numerical performance and broad compatibility with standard power system data formats.
+
+\subsection{Key Features of Version 3.0.0}
+
+Version 3.0.0 represents a major evolution from previous versions, with the following key features:
+
+\begin{itemize}[nosep]
+  \item \textbf{Graphical User Interface (GUI):} A modern, unified control centre with dark-themed interface, system overview cards, console output, results summary, and integrated analysis tools.
+  \item \textbf{Settings Dialog:} A comprehensive three-tab configuration system (Solver, OPF, Data Generation) with config profile save/load support.
+  \item \textbf{Incremental Target Selection:} Each restoration step connects exactly one target (generator or critical load) via the Dijkstra shortest path, producing finer-grained, more realistic restoration sequences.
+  \item \textbf{Four Reactive Power Models:} Fixed, Ratio, Circle (capability curve), and Linear models with full configurability (see Section~\ref{sec:qlimits}).
+  \item \textbf{Backtracking Solver:} A multi-layer backtracking algorithm that resolves OPF infeasibilities by trying alternative target orderings.
+  \item \textbf{Critical Load Integration:} Critical loads are treated as first-class restoration targets alongside generators, with priority-ordered pickup.
+  \item \textbf{Dispatchable Load Model:} Load blocks that can be partially served, modelled as negative generators in the OPF.
+  \item \textbf{Data Editor:} Interactive editor for generator, line, transformer, and load parameters with cranking/ramping profile visualisation.
+  \item \textbf{Data Generator:} Convert MATPOWER case files to GRIM format with configurable black-start assignment, cranking parameters, and load classification.
+  \item \textbf{Rich Output:} Markdown reports, diagnostic logs, OPF timeseries, voltage profiles, power trajectory plots, and HTML step viewers.
+  \item \textbf{Dual Licensing:} Free and open-source under GPL-3.0-or-later; commercial license available for proprietary use.
+\end{itemize}
+
+\subsection{History and Evolution}
+
+GRIM v3.0 is the open-source continuation and major upgrade of a long line of research and development in power system restoration decision support tools. It is directly based on the Generic Restoration Milestone (GRM) framework, originally published in:
+
+\begin{quote}
+Y.~Hou, C.-C.~Liu, K.~Sun, P.~Zhang, S.~Liu, and D.~Mizumura, ``Computation of Milestones for Decision Support during System Restoration,'' \textit{IEEE Transactions on Power Systems}, vol.~26, no.~3, pp.~1399--1409, Aug.~2011.
+\end{quote}
+
+Prior implementations include:
+\begin{itemize}[nosep]
+  \item \textbf{HITS (Healing Touch for Power Systems)} --- An open-source MATLAB toolbox (v1.0 and v2.0) under the permissive BSD 3-Clause license, widely used for academic research and teaching.
+  \item Concurrently developed commercial/professional versions for industrial applications (proprietary, not open-source).
+\end{itemize}
+
+\subsection{Citation}
+
+If you use GRIM in academic work, please cite \textbf{both} of the following:
+\begin{enumerate}[nosep]
+  \item Y.~Hou, C.-C.~Liu, K.~Sun, P.~Zhang, S.~Liu, and D.~Mizumura, ``Computation of Milestones for Decision Support during System Restoration,'' \textit{IEEE Trans.\ Power Syst.}, vol.~26, no.~3, pp.~1399--1409, Aug.~2011.
+  \item K.~Sun, Y.~Hou, W.~Sun, and J.~Qi, \textit{Power System Control Under Cascading Failures}, John Wiley \& Sons, 2019.
+\end{enumerate}
+
+
+% ====================================================================
+\clearpage
+\section{License and Copyright}\label{sec:license}
+% ====================================================================
+
+\subsection{Copyright Notice}
+
+\begin{verbatim}
+GRIM(TM) -- Generic Restoration Intelligent Milestone
+A tool of the GriRes(TM) Suite (Grid Resilience Suite)
+
+Copyright (c) 2017-2026 Francis Yunhe Hou
+
+GRIM(TM) and GriRes(TM) are trademarks of Francis Yunhe Hou.
+\end{verbatim}
+
+\subsection{Dual Licensing}
+
+GRIM is available under two licensing options:
+
+\subsubsection{Open-Source License (GPL-3.0-or-later)}
+
+This program is free software: you can redistribute it and/or modify it under the terms of the \textbf{GNU General Public License} as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details: \url{https://www.gnu.org/licenses/gpl-3.0.html}.
+
+\paragraph{Usage Notes.} Under the GPL, this software is free for \emph{any} purpose---including academic research, education, and commercial use---provided that the GPL terms are respected. In particular: (a)~any derivative works must also be distributed under GPL-3.0-or-later; (b)~the copyright notice and license terms must be preserved; and (c)~source code must be made available when distributing binaries. Academic users are additionally requested to cite the required references (see Section~\ref{sec:overview}).
+
+\subsubsection{Commercial License}
+
+For use cases where GPL copyleft obligations cannot be met---specifically, distribution as part of closed-source or proprietary software, distribution without providing corresponding source code, or embedding into works you do not wish to license under GPL---a separate commercial license is available. Note: commercial use under the GPL is fully permitted; this alternative license is only needed when GPL terms cannot be met. Please contact:
+
+\begin{center}
+Dr.\ Francis Yunhe Hou\\
+\url{yunhe.hou@gmail.com}
+\end{center}
+
+\subsection{AI-Assisted Development Notice}
+
+Portions of this software were developed with the assistance of AI-based programming tools (including OpenAI ChatGPT, Anthropic Claude, and xAI Grok). All AI-generated code has been reviewed, tested, and validated by the author. The author assumes full responsibility for the correctness and quality of the final code.
+
+\subsection{Third-Party Dependencies}
+
+GRIM requires \textbf{MATPOWER} (\url{https://matpower.org/}), which is distributed under the 3-clause BSD license. MATPOWER must be installed separately.
+
+The \fpath{MatpowerCase/} directory includes MATPOWER test case data files distributed under their original 3-clause BSD license. See \fpath{THIRD-PARTY-NOTICES.md} for full attribution and license text.
+
+
+% ====================================================================
+\clearpage
+\section{Installation and Configuration}\label{sec:install}
+% ====================================================================
+
+\subsection{System Requirements}
+
+\begin{table}[H]\centering
+\caption{System requirements}
+\begin{tabular}{lp{9cm}}
+\toprule
+\textbf{Component} & \textbf{Requirement} \\
+\midrule
+MATLAB & R2020b or later (tested up to R2024b) \\
+MATPOWER & Version 7.0 or later \\
+Toolboxes & Optimization Toolbox (recommended but not required; MATPOWER uses its own solver) \\
+OS & Windows, macOS, or Linux \\
+Memory & $\geq$4~GB RAM \\
+Disk & $\sim$50~MB for GRIM; $\sim$200~MB for MATPOWER \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Step-by-Step Installation}
+
+\subsubsection{Step 1: Install MATLAB}
+
+Install MATLAB R2020b or later from \url{https://www.mathworks.com/}. Ensure the base MATLAB installation is functional. The Optimization Toolbox is recommended but not strictly required.
+
+\subsubsection{Step 2: Install MATPOWER}
+
+\begin{enumerate}[nosep]
+  \item Download MATPOWER from \url{https://matpower.org/}.
+  \item Extract the archive to a permanent location (e.g., \fpath{C:/MATPOWER} or \fpath{~/matpower}).
+  \item In MATLAB, run:
+\begin{lstlisting}[numbers=none]
+>> cd /path/to/matpower
+>> install_matpower
+>> savepath
+\end{lstlisting}
+  \item Verify the installation:
+\begin{lstlisting}[numbers=none]
+>> which runopf           % Should return the MATPOWER path
+>> test_matpower          % Run MATPOWER's built-in tests
+\end{lstlisting}
+\end{enumerate}
+
+\subsubsection{Step 3: Install GRIM}
+
+\begin{enumerate}[nosep]
+  \item Download or clone from \url{https://github.com/GriRes/GRIM}, or extract \fpath{GRIM\_v3.0.0.zip} to a directory of your choice (e.g., \fpath{~/GRIM\_v3.0.0}).
+  \item In MATLAB, navigate to the GRIM directory:
+\begin{lstlisting}[numbers=none]
+>> cd ~/GRIM_v3.0.0
+\end{lstlisting}
+  \item Add GRIM and all subdirectories to the path:
+\begin{lstlisting}[numbers=none]
+>> GRMs_PathAdd
+>> savepath
+\end{lstlisting}
+  \item Verify the installation:
+\begin{lstlisting}[numbers=none]
+>> GRIM_Run                         % Interactive mode
+>> GRIM_Run('Grid12', 'backtrack')  % Direct run
+>> GRIM_GUI                         % Launch the GUI
+\end{lstlisting}
+\end{enumerate}
+
+\subsection{Directory Structure}
+
+\begin{verbatim}
+GRIM_v3.0.0/
+  GRIM_Launch.m           % Launcher with splash video
+  GRIM_GUI.m              % Graphical User Interface
+  GRIM_Run.m              % Main entry point (script mode)
+  GRIM_Settings.m         % Settings dialog
+  GRIM_DataEditor.m       % Interactive data editor
+  GRIM_DataGen.m          % MATPOWER-to-GRIM converter
+  GRIM_ReportExport.m     % Markdown report generator
+  GRIM_PlotPower.m        % Power trajectory plotter
+  GRIM_GenViewer.m        % HTML step viewer generator
+  GRIM_StepViewer.m       % MATLAB step viewer
+  GRIM_Solver_Greedy.m    % Greedy solver
+  GRIM_Solver_Backtrack.m % Backtracking solver
+  GRIM_Test*.m            % Test scripts
+  Config/                 % Configuration, logos, and splash.mp4
+    GRIM_Config.m         % Default configuration
+  GRM1/                   % Core algorithm functions
+  GridData/               % System data directories
+    Grid12/, IEEE30/, ...
+  Initialization/         % Startup and display
+  OPF/                    % OPF and Q-limit functions
+  StepValue/              % Step-indexed data access
+  Monitoring/             % Output files (runtime)
+  MatpowerCase/           % MATPOWER case files (BSD license)
+  LICENSE                 % GNU GPL-3.0-or-later full text
+  NOTICE                  % Copyright, trademarks, dual licensing
+  README.md               % Project overview and quick start
+  CONTRIBUTING.md         % Contribution guidelines and CLA
+  CHANGELOG.md            % Version history
+  THIRD-PARTY-NOTICES.md  % Third-party license attributions
+\end{verbatim}
+
+\subsection{Running GRIM}\label{sec:running}
+
+GRIM offers five ways to run:
+
+\subsubsection{Option 1: Launcher with Splash Screen (Recommended)}
+\begin{lstlisting}[numbers=none]
+>> GRIM_Launch
+\end{lstlisting}
+Plays the GriRes\TM{} splash video in a borderless window, then fades out and launches the GUI with a smooth fade-in. Press any key or click to skip the video. Requires \texttt{splash.mp4} in \fpath{Config/} (included in the distribution).
+
+\subsubsection{Option 2: Graphical User Interface (Direct)}
+\begin{lstlisting}[numbers=none]
+>> GRIM_GUI
+\end{lstlisting}
+Select a system from the sidebar, choose the solver mode, and click \btn{Run Solver}.
+
+\subsubsection{Option 3: Interactive Menu}
+\begin{lstlisting}[numbers=none]
+>> GRIM_Run
+\end{lstlisting}
+GRIM displays a list of available systems and prompts for selection.
+
+\subsubsection{Option 4: Command-Line Arguments}
+\begin{lstlisting}[numbers=none]
+>> GRIM_Run('Grid12', 'backtrack')
+>> GRIM_Run('IEEE30', 'greedy')
+\end{lstlisting}
+
+\subsubsection{Option 5: With Configuration Override}
+\begin{lstlisting}[numbers=none]
+>> cfg = struct('GenQModel', 2, 'Vmin', 0.95);
+>> GRIM_Run('Grid12', 'backtrack', true, cfg);
+\end{lstlisting}
+
+\subsection{Adding Custom Systems}\label{sec:customsys}
+
+To add a new system, create a subdirectory under \fpath{GridData/} with the system name, and provide the required data files:
+
+\begin{verbatim}
+GridData/MySystem/
+  MySystem_area.txt
+  MySystem_bus.txt
+  MySystem_gen.txt
+  MySystem_line.txt
+  MySystem_tran.txt
+  MySystem_criticalLoad.txt
+  MySystem_dispatchableLoad.txt
+\end{verbatim}
+
+See Section~\ref{sec:dataformat} for the format of each file, and Section~\ref{sec:datagen} for automatic generation from MATPOWER case files.
+
+
+% ====================================================================
+\clearpage
+\section{GRIM GUI --- Unified Control Centre}\label{sec:gui}
+% ====================================================================
+
+\subsection{Overview}
+
+\fname{GRIM\_GUI} is the unified control centre for the GRIM restoration toolbox. It provides a single window from which users can select a power system, configure the solver mode, launch the restoration solver, inspect results through multiple viewers, and access the data-editing and data-generation tools. The interface is built entirely with MATLAB \texttt{figure}/\texttt{uicontrol} components and does not require App Designer or any external GUI toolboxes.
+
+Key capabilities include:
+\begin{itemize}[nosep]
+  \item Custom dark-themed interface with menu bar, sidebar, and multi-panel main area
+  \item System selector that auto-scans the \fpath{GridData/} directory
+  \item Two solver modes: Backtrack (exhaustive) and Greedy (fast single-path)
+  \item Solver output captured via \texttt{evalc()} and replayed in a built-in console
+  \item Progress window with a JavaScript-driven elapsed timer (\texttt{uifigure}~+~\texttt{uihtml})
+  \item Automatic result loading, milestone computation, and colour-coded outcome reporting
+  \item One-click access to Power Trajectory plot, Step Viewer, HTML Viewer, and Markdown Report
+  \item Integration with Data Editor (\fname{GRIM\_DataEditor}) and Data Generator (\fname{GRIM\_DataGen})
+  \item Integration with Settings dialog (\fname{GRIM\_Settings}) for full parameter control
+  \item Keyboard shortcuts: \texttt{Ctrl+R} (solve), \texttt{Ctrl+Q} (exit)
+  \item Graceful handling of user interruption (\texttt{Ctrl+C}) with partial-result recovery
+\end{itemize}
+
+
+\subsection{Installation and Launch}
+
+Place \fname{GRIM\_GUI.m} in the GRIM root directory (alongside \fname{GRIM\_Run.m}). Launch from the MATLAB Command Window:
+
+\begin{lstlisting}[numbers=none]
+>> GRIM_GUI
+\end{lstlisting}
+
+On launch, the tool performs the following initialisation sequence: (1)~determines the GRIM root directory from the location of \fname{GRIM\_GUI.m}; (2)~scans \fpath{GridData/} for valid system subdirectories; (3)~runs \fname{GRMs\_PathAdd.m} to configure solver paths; (4)~populates the System dropdown and loads the overview cards for the first system; (5)~checks whether MATPOWER is available and shows the result in the status bar.
+
+
+
+\subsection{Window Layout}
+
+The GRIM GUI window is a fixed-size MATLAB figure (up to $1380 \times 840$ pixels, clamped to screen dimensions) with a dark colour scheme. The layout is divided into five major regions:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Menu bar} (top strip): Custom-drawn menu with \menu{File}, \menu{Analysis}, and \menu{Help} dropdowns
+  \item \textbf{Header} (below menu): Displays the GRIM title, subtitle (``Generic Restoration Intelligent Milestone''), and version string
+  \item \textbf{Sidebar} (left, 264\,px wide): Contains all interactive controls grouped into four sections---System, Solver Mode, Analysis, and Data Tools---plus the Exit button and copyright notice
+  \item \textbf{Main content area} (right of sidebar): System Overview cards, Results Summary cards, outcome banner, and console panel
+  \item \textbf{Status bar} (bottom strip): Shows the current status message, system count, GriRes\TM{} Suite branding, and MATPOWER availability
+\end{enumerate}
+
+
+\subsection{Menu Bar}
+
+The menu bar provides a dark-themed dropdown system consistent with the overall UI aesthetic.
+
+\subsubsection{File Menu}
+
+\begin{longtable}{lp{9cm}}
+\toprule
+\textbf{Item} & \textbf{Action} \\
+\midrule
+Settings & Opens the Settings dialog (Section~\ref{sec:settings}) \\
+Generate Data\ldots & Opens the GRIM Data Generator \\
+Edit System Data\ldots & Opens the GRIM Data Editor \\
+Open Monitoring Folder & Reveals the output directory \\
+Exit\quad\texttt{Ctrl+Q} & Prompts for confirmation, then closes the GUI and all child windows \\
+\bottomrule
+\end{longtable}
+
+\subsubsection{Analysis Menu}
+
+\begin{longtable}{lp{8cm}}
+\toprule
+\textbf{Item} & \textbf{Action} \\
+\midrule
+Generate Restoration Strategy\quad\texttt{Ctrl+R} & Runs the solver \\
+Power Trajectory & Opens a generation/load power plot \\
+Step Viewer & Opens the step-by-step visualisation \\
+HTML Viewer\ldots & Generates an interactive HTML file and opens it in the browser \\
+View Report & Opens the Markdown report in an in-app viewer \\
+View HITS Log & Opens the detailed diagnostic log \\
+View OPF Diagnostics & Opens the OPF diagnostic file \\
+\bottomrule
+\end{longtable}
+
+
+\subsubsection{Help Menu}
+
+\begin{longtable}{lp{9cm}}
+\toprule
+\textbf{Item} & \textbf{Action} \\
+\midrule
+User Guide & Opens an in-app quick-reference guide \\
+About GRIM & Opens a two-page About dialog with version info, author, licence, heritage, and references \\
+Citation Info & Opens a dialog with full citation details and BibTeX entries \\
+\bottomrule
+\end{longtable}
+
+
+\subsection{Sidebar Controls}
+
+The sidebar occupies a 264-pixel-wide panel on the left edge.
+
+\subsubsection{System Section}
+
+The System dropdown lists all valid system subdirectories found under \fpath{GridData/}. Selecting a system immediately loads its overview data. The \btn{Refresh List} button re-scans the directory and repopulates the dropdown (useful after generating new data files).
+
+\subsubsection{Solver Mode Section}
+
+A single dropdown offers two solver modes:
+\begin{itemize}[nosep]
+  \item \textbf{Backtrack (tries alternatives)}: Explores multiple restoration sequences and backtracks when a path fails. Produces more robust strategies.
+  \item \textbf{Greedy (fast single-path)}: Commits to the locally best action at each step without backtracking. Faster, but may fail to find a feasible strategy.
+\end{itemize}
+
+\subsubsection{Analysis Section}
+
+Five buttons duplicate the Analysis menu items: \btn{Generate Restoration Strategy}, \btn{Power Trajectory}, \btn{Step Viewer}, \btn{HTML Viewer}, and \btn{View Report}. All analysis buttons check for the existence of the required results file before proceeding.
+
+\subsubsection{Data Tools Section}
+
+\btn{Edit System Data} opens \fname{GRIM\_DataEditor}, and \btn{Generate New Data} opens \fname{GRIM\_DataGen}.
+
+
+\subsection{Main Content Area}
+
+\subsubsection{System Overview}
+
+A titled panel (``SYSTEM OVERVIEW'') displays seven metric cards: Buses, Generators, Lines, Transformers, BS Gens, Critical Loads, and Dispatchable Loads. These values are refreshed whenever a different system is selected.
+
+
+\subsubsection{Results Summary}
+
+Nine metric cards appear after a successful solve: Steps, Time(min), M1: Start, M2: Crank, M3: MinOut, Buses On, Gens On, Gen(pu), and Load(pu).
+
+
+\subsubsection{Outcome Banner}
+
+A colour-coded summary line between the Results Summary and the console:
+\begin{itemize}[nosep]
+  \item \textbf{Complete} (green): All generators online and all buses energised
+  \item \textbf{Done} (green): All generators online but some buses remain de-energised
+  \item \textbf{Partial} (amber): Not all generators were started
+  \item \textbf{Interrupted} (amber): Solver stopped by user (\texttt{Ctrl+C})
+  \item \textbf{Error} (red): Solver threw an exception
+\end{itemize}
+
+\subsubsection{Console}
+
+The bottom panel is a scrollable dark terminal console displaying timestamped log messages and replayed solver output. The console auto-scrolls to the bottom after each new message.
+
+
+
+\subsection{Running the Solver from the GUI}
+
+A solver run is initiated by clicking \btn{Generate Restoration Strategy}, selecting \menu{Analysis} $\to$ \menu{Generate Restoration Strategy}, or pressing \texttt{Ctrl+R}.
+
+\subsubsection{Progress Window}
+
+A progress window displays a spinning CSS animation, the system name and solver mode, and a live elapsed-time counter updated by JavaScript. The counter runs independently of the MATLAB event loop.
+
+
+\subsubsection{Post-Solve Processing}
+
+After the solver returns, the GUI: computes wall-clock elapsed time; replays solver output in the console; loads the results file; populates the Results Summary cards; sets the outcome banner; updates the status bar; and closes the progress window.
+
+\begin{warnbox}
+Because \texttt{evalc()} blocks the MATLAB main thread, the main GUI window is unresponsive during the solve. The progress window (running in CEF) provides the only visual feedback. To interrupt a long-running solve, press \texttt{Ctrl+C} in the MATLAB Command Window.
+\end{warnbox}
+
+\subsection{Configuration Confirmation}
+
+When the solver runs, the console displays the active configuration so the user can verify that settings have taken effect:
+
+\begin{verbatim}
+  System:  Grid12
+  Mode:    backtrack
+  --------------------------------------------------------
+  Config:  TimeStep=10  GenQModel=1 (Ratio)
+           Vmin=0.90  Vmax=1.10  CrankQP=0.75
+           QratioUpper=0.75  QratioLower=0.75
+  --------------------------------------------------------
+\end{verbatim}
+
+
+\subsection{Analysis Tools}
+
+\subsubsection{Power Trajectory}
+
+Calls \fname{GRIM\_PlotPower}, generating a figure showing individual generator power curves, total generation, and total load over all restoration steps.
+
+
+\subsubsection{Step Viewer}
+
+Calls \fname{GRIM\_StepViewer}, opening a dedicated MATLAB GUI for stepping through the restoration sequence. The viewer displays the network topology as a graph with colour-coded buses and annotated generators/loads.
+
+
+\subsubsection{HTML Viewer}
+
+Calls \fname{GRIM\_GenViewer} to generate an interactive, self-contained HTML file and opens it in the default browser. The HTML report provides step-by-step navigation, network diagrams, and tabulated data.
+
+
+\subsubsection{View Report}
+
+Opens the Markdown report \fpath{GRIM\_Report\_*.md} in an in-app HTML viewer using a built-in \texttt{md2html()} converter. Buttons for \btn{Open in Browser}, \btn{Open .md in Editor}, and \btn{Close} appear at the bottom.
+
+
+
+\subsection{Dialogs}
+
+\subsubsection{About Dialog}
+
+A two-page modal window accessible via \menu{Help} $\to$ \menu{About GRIM}. Page~1 shows the GRIM logo, version, author, licence, and contact. Page~2 shows heritage details and required references.
+
+
+\subsubsection{Citation and User Guide Dialogs}
+
+The Citation dialog (\menu{Help} $\to$ \menu{Citation Info}) displays the two required references in both plain-text and BibTeX formats. The User Guide dialog (\menu{Help} $\to$ \menu{User Guide}) provides a scrollable quick-reference guide covering the workflow, all buttons, milestones, and keyboard shortcuts.
+
+
+\subsection{Keyboard Shortcuts}
+
+\begin{longtable}{lp{9cm}}
+\toprule
+\textbf{Shortcut} & \textbf{Action} \\
+\midrule
+\texttt{Ctrl+R} & Run the solver \\
+\texttt{Ctrl+Q} & Exit GRIM (shows confirmation dialog) \\
+\texttt{Ctrl+C} & Interrupt a running solver (press in the MATLAB Command Window) \\
+\bottomrule
+\end{longtable}
+
+
+\subsection{Workflow Example}
+
+A typical session proceeds as follows:
+\begin{enumerate}[nosep]
+  \item \textbf{Launch}: \lstinline[numbers=none]|>> GRIM_Launch| \quad (or \lstinline[numbers=none]|>> GRIM_GUI| to skip splash)
+  \item \textbf{Select system}: Choose a system from the sidebar dropdown
+  \item \textbf{Configure}: Open \menu{File > Settings} to adjust parameters if needed
+  \item \textbf{Choose mode}: Select ``Backtrack'' or ``Greedy''
+  \item \textbf{Run solver}: Click \btn{Generate Restoration Strategy} or press \texttt{Ctrl+R}
+  \item \textbf{Verify config}: Check the console for the configuration echo
+  \item \textbf{Review results}: Inspect the Results Summary cards and outcome banner
+  \item \textbf{Detailed analysis}: Use Power Trajectory, Step Viewer, HTML Viewer, or View Report
+  \item \textbf{Data editing}: Click \btn{Edit System Data} to modify parameters, then re-run
+  \item \textbf{New system}: Click \btn{Generate New Data} to convert a MATPOWER case, then \btn{Refresh List}
+  \item \textbf{Exit}: Click \btn{Exit GRIM} or press \texttt{Ctrl+Q}
+\end{enumerate}
+
+
+
+% ====================================================================
+\clearpage
+\section{Settings Dialog}\label{sec:settings}
+% ====================================================================
+
+The Settings dialog (\fname{GRIM\_Settings.m}) provides comprehensive control over solver behaviour, OPF parameters, and data generation defaults. Access it via \menu{File > Settings} in the GUI.
+
+\subsection{Profile Management}
+
+At the top of the dialog, a toolbar provides:
+\begin{itemize}[nosep]
+  \item \btn{Reset Default} --- Restores all parameters to factory defaults
+  \item \btn{Load...} --- Loads a previously saved configuration profile (\texttt{.mat} file)
+  \item \btn{Save...} --- Saves the current configuration as a named profile
+\end{itemize}
+
+Config profiles are stored in the \fpath{Config/} directory. This enables quick switching between parameter sets for different studies (e.g., ``conservative voltage limits'' vs.\ ``aggressive Q model'').
+
+\subsection{Tab 1: Solver}
+
+\begin{table}[H]\centering\small
+\caption{Solver tab parameters}
+\begin{tabular}{lcp{7cm}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+Planning Time Step (min) & 10 & Discrete planning time window $\Delta t$ for generator ramping and time advance computation \\
+Min Operation Time (min) & 1 & Minimum time advance per step \\
+Max Backtrack Layers & 2 & Number of backtracking levels in the backtrack solver \\
+Max Steps (safety limit) & 200 & Maximum number of restoration steps before termination \\
+Use Priority field & Off & If enabled, uses the Priority field in generator/load data for target ordering instead of the default scoring heuristic \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tab 2: OPF}
+
+The OPF tab controls voltage limits, reactive power models, and other OPF-related parameters.
+
+\subsubsection{Bus Voltage Limits}
+
+\begin{table}[H]\centering\small
+\caption{Voltage limit parameters}
+\begin{tabular}{lcp{7cm}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+Vmin (pu) & 0.90 & Global minimum bus voltage magnitude \\
+Vmax (pu) & 1.10 & Global maximum bus voltage magnitude \\
+Use per-bus Vlimit & On & If enabled, uses per-bus voltage limits from data (if available), falling back to global defaults \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Generator Reactive Power Model}
+
+The \texttt{GenQModel} dropdown selects one of four reactive power limit models (see Section~\ref{sec:qlimits} for full mathematical details):
+
+\begin{table}[H]\centering\small
+\caption{GenQModel options and associated parameters}
+\begin{tabular}{clp{6cm}l}
+\toprule
+\textbf{Value} & \textbf{Name} & \textbf{Description} & \textbf{Parameters} \\
+\midrule
+0 & Fixed & Reads $Q_{\max}$/$Q_{\min}$ from data & None \\
+1 & Ratio & Constant ratio of $P_{\max}$ & Upper/Lower ratios \\
+2 & Circle & Capability curve $\sqrt{S^2 - P^2}$ & None (uses $S_{\text{rated}}$) \\
+3 & Linear & Linear approximation & Qmax ratio, Q@Pmax ratio \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Model 1 parameters.} When Model~1 (Ratio) is selected, two additional fields become active:
+\begin{itemize}[nosep]
+  \item \texttt{Q Upper Ratio} ($\alpha_U$, default 0.75): $Q_{\max} = +\alpha_U \cdot P_{\max,\text{rated}}$
+  \item \texttt{Q Lower Ratio} ($\alpha_L$, default 0.75): $Q_{\min} = -\alpha_L \cdot P_{\max,\text{rated}}$
+\end{itemize}
+Note: enter positive values. The sign is applied internally.
+
+\paragraph{Model 3 parameters.} When Model~3 (Linear) is selected:
+\begin{itemize}[nosep]
+  \item \texttt{Linear Qmax Ratio} (default 0.75): $Q_{\text{rated}} = \text{ratio} \times P_{\max}$
+  \item \texttt{Q@Pmax Ratio} (default 0.20): $Q_{\min@P_{\max}} = \text{ratio} \times P_{\max}$
+\end{itemize}
+
+\subsubsection{Other OPF Parameters}
+
+\begin{table}[H]\centering\small
+\caption{Other OPF parameters}
+\begin{tabular}{lcp{7cm}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+Cranking Q/P Ratio & 0.75 & Reactive power demand during cranking: $Q_{\text{crank}} = r \times SR$ \\
+DL Cost Coefficient & $-100$ & Linear cost coefficient for dispatchable loads (negative = incentive to serve) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tab 3: Data Generation}
+
+Controls default branch switching times used by the Data Generator:
+
+\begin{table}[H]\centering\small
+\caption{Data generation parameters}
+\begin{tabular}{lcp{7cm}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+Line Time Min (min) & 10 & Lower bound for random line switching time \\
+Line Time Max (min) & 15 & Upper bound for random line switching time \\
+Transformer Time Min (min) & 15 & Lower bound for random transformer switching time \\
+Transformer Time Max (min) & 25 & Upper bound for random transformer switching time \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These defaults are used as initial values in the Data Generator. Individual branch times can still be edited in the Data Generator and Data Editor.
+
+
+% ====================================================================
+\clearpage
+\section{Data Editor}\label{sec:editor}
+% ====================================================================
+
+\fname{GRIM\_DataEditor} is an interactive GUI for inspecting and modifying the data files that drive GRIM restoration simulations. It provides a tabbed interface for all six data categories with real-time visual feedback and data integrity validation.
+
+Key capabilities include:
+\begin{itemize}[nosep]
+  \item Tabbed editing for Generators, Lines \& Transformers, and Loads
+  \item Real-time piecewise-linear cranking/ramping profile plot for generators
+  \item Interactive topology visualization with graph-theory-based layout
+  \item BFS-based connectivity check with detailed diagnostic report
+  \item Add/delete rows for all data types
+  \item Unsaved-change tracking with save-on-close prompt
+  \item Direct read/write to GRIM text data files (fully format-compatible)
+\end{itemize}
+
+Launch via \btn{Edit Data} in the GUI or:
+\begin{lstlisting}[numbers=none]
+>> GRIM_DataEditor('Grid12')
+\end{lstlisting}
+
+
+\subsection{Top Bar Controls}
+
+The top bar contains: the System dropdown, \btn{Load} (reads all six data files), \btn{Save} (writes back to disk), a status display, and a dirty flag showing ``* Unsaved changes'' when modifications exist.
+
+
+\begin{notebox}[title={Unsaved Changes Protection}]
+If you close the window with unsaved modifications, a dialog offers \btn{Save}, \btn{Discard}, or \btn{Cancel}.
+\end{notebox}
+
+\subsection{Tab 1: Generators}
+
+\subsubsection{Generator Table}
+
+The left side displays an editable table with columns: ID, Name, Bus, Capacity, BS (black-start flag), RampRate (pu/hr), SR (start requirement, pu), CrankTime (min), Pmin, Pmax, MinOutRate, and Priority. The Capacity and Pmax columns are automatically synchronized. Buttons \btn{+ Add Gen} and \btn{- Delete} manage rows.
+
+\subsubsection{Generator Cranking/Ramping Profile Plot}
+
+Clicking any row updates a real-time plot showing the generator's power output trajectory:
+
+\begin{itemize}[nosep]
+  \item \textbf{BS generators}: Ramp directly from zero to full capacity
+  \item \textbf{NBS generators}: Cranking phase (negative power absorption at $-SR$), transition to zero, then ramp to full capacity
+\end{itemize}
+
+
+
+\subsection{Tab 2: Lines \& Transformers}
+
+The left side shows editable tables for lines (ID, Name, Useable, From, To, R, X, B, Time) and transformers (ID, Name, Useable, From, To, R, X, K, Time). The right side displays a topology plot using spectral embedding with force-directed refinement.
+
+
+\subsubsection{Connectivity Check}
+
+Clicking \btn{Check Connectivity} runs BFS reachability from Bus~1, detects isolated buses, validates generator and load bus IDs, checks for duplicate branches, and verifies the presence of at least one black-start generator.
+
+
+
+\subsection{Tab 3: Loads}
+
+Two editable tables: Critical Loads (ID, Name, Bus, P, Q, Priority) and Dispatchable Loads (ID, Name, Bus, P, Pmin, Pmax, Q, Qmin, Qmax, Blocks). Add/delete buttons are provided for each table.
+
+
+
+% ====================================================================
+\clearpage
+\section{Data Generator}\label{sec:datagen}
+% ====================================================================
+
+\fname{GRIM\_DataGen} is an interactive GUI tool that converts MATPOWER case files into the seven data files required by GRIM. It replaces the previous console-based workflow with a fully graphical interface.
+
+Key capabilities include:
+\begin{itemize}[nosep]
+  \item Scans the local \fpath{MatpowerCase/} directory for available case files
+  \item Reads any MATPOWER case via \texttt{loadcase()}
+  \item Automatic bus renumbering to consecutive $1 \ldots N$
+  \item Impedance-based automatic assignment of branch restoration times
+  \item Capacity-based default generator restoration parameters
+  \item Checkbox-driven selection of critical and dispatchable loads
+  \item Interactive generator profile plot (same visualization as Data Editor)
+  \item Topology preview of the loaded network
+  \item One-click generation of all seven GRIM data files with overwrite protection
+\end{itemize}
+
+Launch via \btn{Generate New Data} in the GUI or:
+\begin{lstlisting}[numbers=none]
+>> GRIM_DataGen
+\end{lstlisting}
+
+
+
+\subsection{Tab 1: Network}
+
+After loading a case with \btn{Load Case}, the Network tab shows: a case information panel, area configuration dropdown, branch restoration time configuration (line and transformer time ranges), line and transformer tables, and a force-directed topology preview.
+
+
+Branch restoration times are assigned automatically: line times are mapped from impedance magnitude $|Z| = \sqrt{R^2+X^2}$ to the range [Min, Max] (configurable in Settings); transformer times are mapped from $|X|$ to a separate range. The \btn{Recalculate Times} button recomputes all times.
+
+
+\subsection{Tab 2: Generators}
+
+The generator table shows ID, OrigBus, NewBus, Capacity, BS, RampRate, SR, CrankTime, Pmin, Pmax, MinOutRate, and Priority. The \btn{Apply Defaults} button assigns parameters based on capacity:
+
+\begin{table}[H]\centering\small
+\caption{Default generator parameters by capacity}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Capacity range} & \textbf{RampRate} & \textbf{SR} & \textbf{CrankTime} & \textbf{MinOutRate} \\
+\midrule
+BS generator & $0.5 \times C$ & 0 & 0 & 0.10 \\
+NBS, $C \ge 3.0$ & $0.5 \times C$ & $0.05 \times C$ & 6 min & 0.15 \\
+NBS, $C \ge 0.5$ & $0.5 \times C$ & $0.05 \times C$ & 8 min & 0.20 \\
+NBS, $C < 0.5$  & $0.5 \times C$ & $0.05 \times C$ & 10 min & 0.20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+\subsection{Tab 3: Loads}
+
+The left panel lists all buses with positive active power demand, with checkboxes for CL (Critical Load) and DL (Dispatchable Load). Checking a box creates a corresponding table entry with appropriate defaults.
+
+
+
+\subsection{Generating Files}
+
+Click \btn{Generate Files} to create all seven GRIM data files in \fpath{GridData/<SystemName>/}. If the directory already exists, an overwrite confirmation dialog appears. A bus ID mapping file (\texttt{*\_busmap.txt}) is also generated if renumbering was needed.
+
+
+
+\subsection{Complete Workflow Example}
+
+\begin{enumerate}[nosep]
+  \item Copy \texttt{case57.m} from MATPOWER into \fpath{MatpowerCase/}
+  \item Launch: \lstinline[numbers=none]|>> GRIM_DataGen|
+  \item Select \texttt{case57} from the dropdown and click \btn{Load Case}
+  \item \textbf{Network tab}: Review default time ranges; adjust if needed
+  \item \textbf{Generators tab}: Generator~1 is BS by default. Toggle BS flag and click \btn{Apply Defaults} to recalculate. Fine-tune individual parameters.
+  \item \textbf{Loads tab}: Check CL/DL boxes for appropriate buses
+  \item Click \btn{Generate Files}
+  \item In GRIM GUI, click \btn{Refresh List} to see the new system
+  \item Run: \lstinline[numbers=none]|>> GRIM_Run('Grid57', 'backtrack')|
+\end{enumerate}
+
+
+% ====================================================================
+\clearpage
+\section{Algorithm Details}\label{sec:algorithm}
+% ====================================================================
+
+\subsection{Overall Workflow}
+
+GRIM's restoration algorithm proceeds as follows:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Initialisation:} Load system data, identify the black-start (BS) generator, energise the BS bus.
+  \item \textbf{Loop (each step):}
+  \begin{enumerate}[nosep,label=\alph*.]
+    \item Compute the \textbf{boundary depth} (BD): the set of buses reachable from the energised block within depth $D$.
+    \item Build a \textbf{priority list} of affordable targets (NBS generators and critical loads) in the BD.
+    \item Select the highest-priority target.
+    \item Compute the \textbf{Dijkstra shortest path} from the energised block to the target.
+    \item Energise the path (switch branches, advance time for branch switching).
+    \item Run \textbf{AC-OPF} to verify feasibility and compute dispatch.
+    \item If OPF succeeds: update the grid state, record the step.
+    \item If OPF fails: in backtrack mode, try alternatives or undo; in greedy mode, skip to next target.
+  \end{enumerate}
+  \item \textbf{Termination:} When all NBS generators are cranking and all critical loads are connected, compute milestones.
+\end{enumerate}
+
+\subsection{Topology and Distance Matrices}
+
+\subsubsection{Topology Matrix TM (\texttt{GRM1\_FormTM})}
+
+The topology matrix $\mathbf{TM}$ is the adjacency matrix of currently energised branches. $\mathbf{TM}(i,j) = 1$ if buses $i$ and $j$ are connected by an energised line or transformer.
+
+\subsubsection{Connectivity Matrix CM (\texttt{GRM1\_FormCM})}
+
+The connectivity matrix $\mathbf{CM}$ is the adjacency matrix of all available branches (both energised and de-energised). Used to determine which buses are reachable from the energised block.
+
+\subsubsection{Distance Matrix DM (\texttt{GRM1\_FormDM})}\label{sec:formdm}
+
+The distance matrix $\mathbf{DM}$ assigns weights to branches for Dijkstra routing. For lines, the weight is the line charging susceptance $|B_{ij}|$; for transformers, a large penalty $B_\text{BIG} = 100$ is added to discourage unnecessary transformer switching (transformers take longer to switch and introduce additional complexity).
+
+\subsection{Depth Search (\texttt{DepthBusSet})}\label{sec:depth}
+
+Given the current energised block, the depth search identifies buses within depth $D$ hops in the connectivity matrix $\mathbf{CM}$. The algorithm starts with $D=1$ (immediate neighbours) and increments $D$ if no affordable targets are found at the current depth. This progressive widening ensures the algorithm considers nearby targets first, reducing branch switching time.
+
+\subsection{Priority List Construction (\texttt{BuildPriorityList})}\label{sec:priority}
+
+At each step, a mixed priority list is constructed from targets in the boundary depth:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Critical loads:} Sorted by active power $P_\text{CL}$ (ascending---smallest loads first to maximise the number served early).
+  \item \textbf{NBS generators:} Sorted by the ratio $R_g / SR_g$ (descending---generators that can ramp fastest relative to their cranking demand are preferred).
+\end{enumerate}
+
+Critical loads that are ``affordable'' (i.e., the system has sufficient spare generation to serve them) are placed ahead of generators in the priority list. This ensures critical loads are connected as early as possible.
+
+\subsection{Energize Path (\texttt{EnergizePath})}\label{sec:epath}
+
+Given a target bus and the shortest path from the energised block, \texttt{EnergizePath} switches each branch along the path. The total branch switching time $t_\text{branch}$ is the sum of individual branch times along the path. Only \emph{newly switched} branches contribute to $t_\text{branch}$; already-energised branches are skipped.
+
+\subsection{Optimal Power Flow (\texttt{GRM1\_OPF})}\label{sec:opf}
+
+\subsubsection{Generator Classification}\label{sec:genclass}
+
+At each step, online generators are classified into three categories:
+
+\begin{description}[nosep,leftmargin=2em]
+  \item[Active:] Generators that have finished cranking and are controllable by OPF. Their output $P_g$ is a decision variable with bounds $[P_{\min,g},\, P_{\max,g}]$.
+  \item[Cranking:] Generators currently in the cranking phase. They appear as \emph{fixed negative loads} at their bus with demand $P_d = SR_g$ (active) and $Q_d = r_\text{crank} \times SR_g$ (reactive, where $r_\text{crank}$ is the cranking Q/P ratio from settings).
+  \item[Target:] The generator being cranked this step (if the target is a generator). Also modelled as a fixed negative load.
+\end{description}
+
+\subsubsection{OPF Formulation}
+
+GRIM formulates a standard AC-OPF problem solved by MATPOWER:
+
+\begin{align}
+  \min_{P_g} \quad & \sum_{g \in \mathcal{G}_\text{active}} (P_g - P_{g,0})^2 \label{eq:opfobj}\\
+  \text{s.t.} \quad & P_g^{\min} \leq P_g \leq P_g^{\max}, \quad \forall g \in \mathcal{G}_\text{active} \\
+  & Q_g^{\min} \leq Q_g \leq Q_g^{\max}, \quad \forall g \in \mathcal{G}_\text{active} \\
+  & V_i^{\min} \leq |V_i| \leq V_i^{\max}, \quad \forall i \in \mathcal{B}_\text{on} \\
+  & \text{Power flow equations (AC)}
+\end{align}
+
+The objective function~\eqref{eq:opfobj} minimises the squared deviation from the current operating point $P_{g,0}$, providing smooth transitions between steps.
+
+\subsubsection{Target-Dependent Load Modelling}
+
+When the target is a \textbf{critical load}, the CL's demand $(P_\text{CL}, Q_\text{CL})$ is added to the bus load, and OPF checks whether the system can serve it. If OPF succeeds, the critical load is connected; if it fails, the load is not affordable at this step.
+
+When the target is an \textbf{NBS generator}, the generator's start-up power $SR_g$ is added as a fixed load at the generator bus.
+
+\subsubsection{Dispatchable Load Modelling}\label{sec:dlmodel}
+
+Dispatchable loads are modelled as negative generators (``generators'' with negative cost) in the MATPOWER case. They have $P_{\min} = 0$ and $P_{\max}$ equal to the load block size. The negative cost coefficient (default $-100$) incentivises the OPF to serve as much dispatchable load as the system can support.
+
+\subsubsection{Reactive Power Limits}\label{sec:qlimits}
+
+Reactive power limits are computed by \fname{GRIM\_GenQLimit}, which supports four models selected by \texttt{GenQModel} in the Settings dialog. The mathematical formulations are:
+
+\paragraph{Model 0 --- Fixed.}
+Reads $Q_{\max}$ and $Q_{\min}$ directly from generator data fields:
+\begin{equation}
+  Q_{\max} = Q_{\max}^\text{data}, \qquad Q_{\min} = Q_{\min}^\text{data}
+\end{equation}
+If data is absent, falls back to Model~1. $P$-independent.
+
+\paragraph{Model 1 --- Ratio (default).}
+Computes limits as fixed ratios of rated active power capacity:
+\begin{equation}
+  Q_{\max} = +\alpha_U \cdot P_{\max,\text{rated}}, \qquad Q_{\min} = -\alpha_L \cdot P_{\max,\text{rated}}
+\end{equation}
+where $\alpha_U$ (\texttt{GenQPratioUpper}, default 0.75) and $\alpha_L$ (\texttt{GenQPratioLower}, default 0.75) are independently configurable. This model is $P$-independent and provides stable voltage behaviour across all tested systems.
+
+\paragraph{Model 2 --- Circle (capability curve).}
+Models the generator capability as a circle in the $P$-$Q$ plane:
+\begin{equation}
+  Q_{\max}(P) = +\sqrt{S_\text{rated}^2 - P^2}, \qquad Q_{\min}(P) = -\sqrt{S_\text{rated}^2 - P^2}
+\end{equation}
+where $S_\text{rated}$ is the apparent power rating. If $S_\text{rated}$ is not provided in data, it defaults to $P_{\max} / 0.85$ (assuming power factor 0.85). This model is \textbf{$P$-dependent}: as $P$ approaches $S_\text{rated}$, the reactive power capability shrinks to zero. This can cause OPF infeasibility at high loading levels but more accurately represents the physical capability curve of synchronous generators.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[scale=3]
+  \draw[->] (-0.1,0) -- (1.4,0) node[right] {$P$};
+  \draw[->] (0,-1.0) -- (0,1.0) node[above] {$Q$};
+  % Circle model
+  \draw[thick,grim-blue] (0,0.85) arc (90:0:0.85) -- (0,-0.85) arc (-90:0:-0.85) -- cycle;
+  \node[grim-blue,right] at (0.6,0.7) {$\sqrt{S^2 - P^2}$};
+  % Ratio model
+  \draw[thick,dashed,grim-red] (0,0.637) -- (0.85,0.637) -- (0.85,-0.637) -- (0,-0.637) -- cycle;
+  \node[grim-red,right] at (0.87,0.4) {$\alpha \cdot P_{\max}$};
+  % Linear model
+  \draw[thick,dotted,step-green] (0,0.80) -- (0.85,0.25);
+  \draw[thick,dotted,step-green] (0,-0.80) -- (0.85,-0.25);
+  \node[step-green,right] at (0.87,-0.1) {Linear};
+  % Labels
+  \draw[thin,gray,dashed] (0.85,0) -- (0.85,-0.1) node[below] {\scriptsize $P_{\max}$};
+  \draw[thin,gray,dashed] (0,0.85) -- (-0.08,0.85) node[left] {\scriptsize $S$};
+\end{tikzpicture}
+\caption{Comparison of Q-limit models in the $P$-$Q$ plane. Blue: Circle (Model~2). Red dashed: Ratio (Model~1). Green dotted: Linear (Model~3).}\label{fig:qmodels}
+\end{figure}
+
+\paragraph{Model 3 --- Linear (capability curve approximation).}
+Approximates the capability curve with linear interpolation between two operating points:
+\begin{align}
+  Q_{\max}(P) &= Q_\text{rated} \left(1 - \frac{P}{P_{\max}}\right) + Q_{\min@P_{\max}} \\
+  Q_{\min}(P) &= -Q_{\max}(P)
+\end{align}
+where:
+\begin{itemize}[nosep]
+  \item $Q_\text{rated}$ is the reactive power capability at $P = 0$ (above $Q_{\min@P_{\max}}$). Default: $0.75 \times P_{\max}$.
+  \item $Q_{\min@P_{\max}}$ is the residual reactive capability at $P = P_{\max}$. Default: $0.20 \times P_{\max}$.
+\end{itemize}
+At $P=0$: $Q_{\max} = Q_\text{rated} + Q_{\min@P_{\max}}$ (maximum capability). At $P = P_{\max}$: $Q_{\max} = Q_{\min@P_{\max}}$ (reduced but non-zero). This model is $P$-dependent and provides a middle ground between the conservative Ratio model and the aggressive Circle model.
+
+\paragraph{Safety floor.} All models enforce a minimum reactive power range of $0.05 \times P_{\max,\text{rated}}$ to prevent the Q range from collapsing to zero, which would cause OPF infeasibility.
+
+\paragraph{Validation results.} All four models were tested across six systems. Table~\ref{tab:qmodel} summarises the results.
+
+\begin{table}[H]\centering\small
+\caption{Q-model cross-validation: milestones and voltage envelopes}\label{tab:qmodel}
+\begin{tabular}{ll rrr rr}
+\toprule
+\textbf{System} & \textbf{Model} & \textbf{Steps} & \textbf{M1} & \textbf{M3} & \textbf{$V_\text{min}$} & \textbf{$V_\text{max}$} \\
+\midrule
+\multirow{3}{*}{Mini3}
+  & 1 (Ratio)  & 5 & 6.0 & 52.0 & 0.997 & 1.003 \\
+  & 2 (Circle) & 5 & 6.0 & 52.0 & 0.997 & 1.003 \\
+  & 3 (Linear) & 5 & 6.0 & 52.0 & 0.997 & 1.003 \\
+\midrule
+\multirow{3}{*}{Test5}
+  & 1 (Ratio)  & 5 & 18.0 & 70.0 & 0.958 & 1.052 \\
+  & 2 (Circle) & \textbf{6} & 18.0 & 70.0 & \textbf{0.900} & \textbf{1.100} \\
+  & 3 (Linear) & 5 & 18.0 & 70.0 & 0.909 & 1.099 \\
+\midrule
+\multirow{3}{*}{Grid7}
+  & 1 (Ratio)  & 5 & 20.0 & 49.0 & 0.996 & 1.001 \\
+  & 2 (Circle) & 5 & 20.0 & 49.0 & 0.996 & 1.001 \\
+  & 3 (Linear) & 5 & 20.0 & 49.0 & 0.996 & 1.001 \\
+\midrule
+\multirow{3}{*}{Grid12}
+  & 1 (Ratio)  & 8 & 24.0 & 53.0 & 0.995 & 1.004 \\
+  & 2 (Circle) & 8 & 24.0 & 53.0 & 0.995 & 1.004 \\
+  & 3 (Linear) & 8 & 24.0 & 53.0 & 0.995 & 1.004 \\
+\midrule
+\multirow{3}{*}{Grid18}
+  & 1 (Ratio)  & 11 & 47.1 & 73.8 & 0.900 & 1.031 \\
+  & 2 (Circle) & 11 & \textbf{46.3} & \textbf{73.1} & 0.900 & 1.039 \\
+  & 3 (Linear) & 11 & 47.4 & 74.1 & 0.900 & \textbf{1.100} \\
+\midrule
+\multirow{3}{*}{Grid39}
+  & 1 (Ratio)  & 9 & 100.0 & 130.0 & 0.900 & 1.100 \\
+  & 2 (Circle) & 9 & 100.0 & 130.0 & 0.900 & 1.100 \\
+  & 3 (Linear) & 9 & 100.0 & 130.0 & 0.900 & 1.100 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{notebox}
+Model~1 (Ratio) exhibits the most stable voltage behaviour across all systems and is recommended as the default. Model~2 (Circle) most accurately represents physical generator capability but may cause OPF infeasibility in tightly constrained systems (e.g., Test5). Model~3 (Linear) provides a compromise.
+\end{notebox}
+
+\subsubsection{MATPOWER Solver Configuration}
+
+GRIM uses MATPOWER's interior-point solver (MIPS) with the following settings: \texttt{verbose = 0}, \texttt{out.all = 0}, \texttt{opf.ac.solver = `MIPS'}, \texttt{opf.violation = 1e-3}. The per-unit base is 1~MVA (\texttt{baseMVA = 1}).
+
+
+\subsection{Dynamic Generator Limits (\texttt{GenPLimit})}\label{sec:genlim}
+
+At each step, the active power limits $[P_{\min,g},\, P_{\max,g}]$ for each generator are computed dynamically based on its operational state:
+
+\subsubsection{Case 1: Still Cranking}
+
+If $t_\text{present} < t_\text{crank\_done}$, the generator is cranking:
+\begin{equation}
+  P_{\min,g} = P_{\max,g} = -SR_g
+\end{equation}
+The generator is a fixed load, not a decision variable.
+
+\subsubsection{Case 2: Transitioning from Cranking to Production}
+
+If the generator finishes cranking during this planning window ($t_\text{crank\_done} \leq t_\text{present} + \Delta t$), the available ramping time is:
+\begin{equation}
+  t_\text{ramp} = (t_\text{present} + \Delta t) - t_\text{crank\_done}
+\end{equation}
+\begin{equation}
+  P_{\max,g} = \min\!\big(k \cdot t_\text{ramp},\; P_{\min,\text{tech}}\big), \qquad P_{\min,g} = -SR_g
+\end{equation}
+where $k = R_g/60$ is the ramping rate in pu/min.
+
+\subsubsection{Case 3: Already Producing}
+
+If the generator has been producing for some time:
+\begin{equation}
+  P_{\max,g} = \min\!\big(P_{g,0} + k \cdot \Delta t,\; C_g\big), \qquad P_{\min,g} = P_{g,0}
+\end{equation}
+where $P_{g,0}$ is the current output and $C_g$ is the rated capacity.
+
+\subsection{Post-OPF Trajectory Correction (FixB)}\label{sec:fixb}
+
+After OPF converges, the ``FixB'' routine adjusts generator outputs to respect inter-step ramping constraints. If OPF assigns an output that requires faster ramping than physically possible, FixB clamps the output to the maximum achievable ramp from the previous step's operating point. The BS generator (slack bus) absorbs any residual mismatch.
+
+\subsection{Time Computation}\label{sec:time}
+
+The time advance per step is:
+\begin{equation}
+  \Delta t_\text{step} = \max(t_\text{branch},\; t_\text{ramp},\; t_\text{min\_operation})
+\end{equation}
+where $t_\text{branch}$ is the sum of branch switching times along newly energised paths, $t_\text{ramp}$ is the time for generators to ramp to their new dispatch, and $t_\text{min\_operation}$ is the configurable minimum operation time (default 1~min).
+
+\subsection{Milestone Computation}\label{sec:milestone}
+
+\begin{itemize}[nosep]
+  \item $M_1 = \max\!\big(\max_{g \in \mathcal{G}_\text{NBS}} t_{\text{start},g},\; \max_{\ell \in \mathcal{L}_\text{CL}} t_{\text{connect},\ell}\big)$ --- all generators cranking and all CLs connected.
+  \item $M_2 = \max_{g \in \mathcal{G}_\text{NBS}}(t_{\text{start},g} + \Delta t_{\text{crank},g})$ --- all generators finished cranking.
+  \item $M_3 = \max_{g \in \mathcal{G}_\text{NBS}}\Big(t_{\text{start},g} + \Delta t_{\text{crank},g} + \frac{P_{\min,\text{tech},g}}{k_g}\Big)$ --- all generators at minimum output.
+\end{itemize}
+
+\subsection{Backtracking Solver}\label{sec:backtrack}
+
+The backtracking solver extends the greedy algorithm with multi-layer rollback. When the OPF fails for a chosen target, the solver:
+
+\begin{enumerate}[nosep]
+  \item Adds the failed target to a \emph{skip list} for the current step.
+  \item Retries the step with the remaining candidates.
+  \item If all candidates at this step fail, rolls back to the previous step and tries its alternatives (Layer~1 backtrack).
+  \item Up to \texttt{MaxBacktrack} layers of rollback are supported (default 2).
+\end{enumerate}
+
+This resolves temporal coupling issues where the cranking order of generators matters (e.g., starting a short-cranking generator first frees capacity earlier). The backtrack solver is recommended for all but the simplest systems.
+
+
+% ====================================================================
+\clearpage
+\section{Data File Format}\label{sec:dataformat}
+% ====================================================================
+
+GRIM uses tab-delimited text files with specific naming conventions. All files for a system named \texttt{XYZ} reside in \fpath{GridData/XYZ/}.
+
+\subsection{Area Data (\texttt{*\_area.txt})}
+
+Single column: area IDs (integers). Typically just ``\texttt{1}'' for single-area systems.
+
+\subsection{Bus Data (\texttt{*\_bus.txt})}
+
+Three columns, tab-delimited:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Column} & \textbf{Type} & \textbf{Description} \\
+\midrule
+BusID & integer & Unique bus identifier \\
+BusName & string & Bus name (e.g., \texttt{bus01}) \\
+Area & integer & Area number \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Generator Data (\texttt{*\_gen.txt})}
+
+Ten columns, tab-delimited:
+\begin{center}\small
+\begin{tabular}{clp{7cm}}
+\toprule
+\textbf{Col} & \textbf{Field} & \textbf{Description} \\
+\midrule
+1 & GenID & Unique generator identifier \\
+2 & BusID & Bus at which the generator is connected \\
+3 & Capacity & Rated capacity $C_g$ (pu) \\
+4 & BS & Black-start flag: 1 = black-start, 0 = NBS \\
+5 & Ramp & Ramping rate $R_g$ (pu/hr) \\
+6 & SR & Start-up power requirement (pu) \\
+7 & CrankTime & Cranking duration (min) \\
+8 & MinOut\% & Minimum technical output as \% of capacity \\
+9 & Pmax & Maximum power output (pu) \\
+10 & Priority & Priority ranking (1 = highest) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Line Data (\texttt{*\_line.txt})}
+
+Seven columns: LineID, FromBus, ToBus, R, X, B, Time (min).
+
+\subsection{Transformer Data (\texttt{*\_tran.txt})}
+
+Seven columns: TranID, FromBus, ToBus, R, X, TapRatio, Time (min).
+
+\subsection{Critical Load Data (\texttt{*\_criticalLoad.txt})}
+
+Five columns: CLID, BusID, P (pu), Q (pu), Priority.
+
+\subsection{Dispatchable Load Data (\texttt{*\_dispatchableLoad.txt})}
+
+Seven columns: DLID, BusID, P, Pmax, Q, Qmax, Blocks.
+
+
+% ====================================================================
+\clearpage
+\section{Case Study: Grid12 Restoration}\label{sec:grid12}
+% ====================================================================
+
+This section presents a detailed walkthrough of the Grid12 12-bus system restoration using the backtracking solver with default settings (GenQModel=1 Ratio, $V_\text{min}=0.90$, $V_\text{max}=1.10$, TimeStep=10~min).
+
+\subsection{System Description}
+
+The Grid12 system consists of 12~buses, 12~lines, 2~transformers, 5~generators, 4~critical loads, and 3~dispatchable loads. The network is divided into two areas connected by two transformers (T1: bus 2--7, T2: bus 6--10).
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+  bus/.style={circle, draw, thick, minimum size=9mm, font=\sffamily\small},
+  line/.style={thick},
+]
+% Top row
+\node[bus,fill=green!20] (b1) at (0, 0) {1};
+\node[bus] (b2) at (3, 0) {2};
+\node[bus] (b3) at (5.8, 0.55) {3};
+\node[bus] (b7) at (6.8, -0.55) {7};
+\node[bus] (b8) at (10, 0) {8};
+% Bottom row
+\node[bus] (b4) at (0, -3.5) {4};
+\node[bus] (b5) at (3, -3.5) {5};
+\node[bus] (b6) at (5.8, -2.95) {6};
+\node[bus] (b10) at (6.8, -4.05) {10};
+\node[bus] (b9) at (10, -2.2) {9};
+\node[bus] (b11) at (10, -4.05) {11};
+\node[bus] (b12) at (12.5, -3.2) {12};
+
+% Lines (12 lines)
+\draw[line] (b1) -- node[above,font=\tiny]{L1} (b2);
+\draw[line] (b2) -- node[above left,font=\tiny]{L2} (b3);
+\draw[line] (b1) -- node[left,font=\tiny]{L3} (b4);
+\draw[line] (b3) -- node[left,font=\tiny,pos=0.4]{L4} (b6);
+\draw[line] (b4) -- node[above,font=\tiny]{L5} (b5);
+\draw[line] (b5) -- node[below left,font=\tiny]{L6} (b6);
+\draw[line] (b7) -- node[above right,font=\tiny]{L7} (b8);
+\draw[line] (b8) -- node[right,font=\tiny]{L8} (b9);
+\draw[line] (b7) -- node[right,font=\tiny,pos=0.4]{L9} (b10);
+\draw[line] (b9) -- node[above,font=\tiny]{L10} (b12);
+\draw[line] (b10) -- node[below,font=\tiny]{L11} (b11);
+\draw[line] (b11) -- node[below right,font=\tiny]{L12} (b12);
+
+% Transformers (2 transformers, drawn in red)
+\draw[line,red!60!black,very thick] (b2) -- node[below right,font=\tiny,red!60!black]{T1} (b7);
+\draw[line,red!60!black,very thick] (b6) -- node[right,font=\tiny,red!60!black]{T2} (b10);
+
+% Generator labels
+\node[above=2mm of b1,font=\scriptsize\sffamily,color=step-green] {G1 (BS)};
+\node[above left=1mm and 0mm of b3,font=\scriptsize\sffamily,color=codeblue] {G2};
+\node[below=2mm of b5,font=\scriptsize\sffamily,color=codeblue] {G3};
+\node[below left=1mm and 0mm of b6,font=\scriptsize\sffamily,color=codeblue] {G4};
+\node[below=2mm of b11,font=\scriptsize\sffamily,color=codeblue] {G5};
+
+% CL labels
+\node[left=2mm of b4,font=\scriptsize\sffamily,color=grim-red] {CL1};
+\node[right=2mm of b10,font=\scriptsize\sffamily,color=grim-red] {CL2};
+\node[left=2mm of b6,font=\scriptsize\sffamily,color=grim-red] {CL3};
+\node[above right=1mm and 0mm of b3,font=\scriptsize\sffamily,color=grim-red] {CL4};
+\end{tikzpicture}
+\caption{Grid12 system topology}\label{fig:grid12}
+\end{figure}
+
+\subsection{Generator Data}
+
+\begin{table}[H]\centering\small
+\caption{Grid12 generator parameters}
+\begin{tabular}{cccccccccc}
+\toprule
+ID & Bus & Cap (pu) & BS & Ramp (pu/hr) & SR (pu) & Crank (min) & MinOut\% & Pmax & Priority \\
+\midrule
+1 & 1 & 2.00 & 1 & 0.80 & 0.000 & 0 & 10 & 2.00 & 1 \\
+2 & 3 & 0.60 & 0 & 0.55 & 0.040 & 5 & 20 & 0.60 & 1 \\
+3 & 5 & 0.50 & 0 & 0.50 & 0.020 & 6 & 20 & 0.50 & 1 \\
+4 & 6 & 0.35 & 0 & 0.30 & 0.015 & 5 & 20 & 0.35 & 1 \\
+5 & 11 & 0.30 & 0 & 0.20 & 0.010 & 8 & 20 & 0.30 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Load Data}
+
+\begin{table}[H]\centering\small
+\begin{minipage}[t]{0.45\textwidth}\centering
+\caption{Critical loads}
+\begin{tabular}{cccc}
+\toprule
+ID & Bus & P (pu) & Q (pu) \\
+\midrule
+1 & 4 & 0.025 & 0.012 \\
+2 & 10 & 0.020 & 0.010 \\
+3 & 6 & 0.015 & 0.008 \\
+4 & 3 & 0.030 & 0.015 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.45\textwidth}\centering
+\caption{Dispatchable loads}
+\begin{tabular}{ccccc}
+\toprule
+ID & Bus & P (pu) & Pmax & Blocks \\
+\midrule
+1 & 5 & 0.080 & 0.080 & 3 \\
+2 & 11 & 0.100 & 0.100 & 3 \\
+3 & 3 & 0.060 & 0.060 & 2 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\subsection{Step-by-Step Restoration Timeline}
+
+\begin{table}[H]\centering\small
+\caption{Grid12 step-by-step restoration}\label{tab:grid12steps}
+\begin{tabular}{ccllcccccc}
+\toprule
+Step & Time & Action & Target & New Branches & Buses & $\Sigma P_\text{gen}$ & $\Sigma P_\text{crank}$ & $\Sigma P_\text{CL}$ \\
+ & (min) & & & & ON & (pu) & (pu) & (pu) \\
+\midrule
+0 & 0.0 & Initialize & G1 (BS) & --- & 1/12 & 0.0000 & 0.0000 & 0.0000 \\
+1 & 7.0 & Crank Gen & G3 (bus 5) & L3, L5 & 3/12 & 0.0000 & 0.0200 & 0.0000 \\
+2 & 9.0 & Connect CL & CL3 (bus 6) & L6 & 4/12 & 0.0151 & 0.0200 & 0.0150 \\
+3 & 10.0 & Connect CL & CL1 (bus 4) & (none) & 4/12 & 0.0401 & 0.0200 & 0.0400 \\
+4 & 16.0 & Connect CL & CL2 (bus 10) & T2 & 5/12 & 0.0601 & 0.0000 & 0.0600 \\
+5 & 19.0 & Connect CL & CL4 (bus 3) & L4 & 6/12 & 0.0901 & 0.0000 & 0.0900 \\
+6 & 20.0 & Crank Gen & G4 (bus 6) & (none) & 6/12 & 0.0902 & 0.0150 & 0.0900 \\
+7 & 21.0 & Crank Gen & G2 (bus 3) & (none) & 6/12 & 0.0904 & 0.0550 & 0.0900 \\
+8 & 24.0 & Crank Gen & G5 (bus 11) & L11 & 7/12 & 0.0904 & 0.0650 & 0.0900 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{notebox}
+$\Sigma P_\text{gen}$ is the net positive generation from active (non-cranking) generators. $\Sigma P_\text{crank}$ is the total cranking demand of generators currently starting up. $\Sigma P_\text{CL}$ is the total critical load served. All dispatchable loads connect at zero dispatch during this restoration (DL1 at Step~1, DL3 at Step~5, DL2 at Step~8).
+\end{notebox}
+
+\paragraph{Observations.} The restoration proceeds in three phases:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Initial energisation (Steps~1--3):} G3 is cranked first via path $1 \to 4 \to 5$ (7~min branch switching). While G3 cranks, CL3 and CL1 are connected at nearby buses (6~and~4). G1 supplies all loads alone.
+  \item \textbf{Network expansion (Steps~4--5):} CL2 requires crossing transformer T2 (6~min switching) to reach bus~10. CL4 on bus~3 is energised via L4(3--6). By Step~5, all four critical loads are served. G3 has finished cranking and is now producing.
+  \item \textbf{Generator cranking (Steps~6--8):} G4, G2, and G5 are cranked in sequence. The HITS log shows the depth search increasing from $D=1$ to $D=2$ at Steps~6--7, and to $D=3$ at Step~8 (to reach G5 on bus~11 via $10 \to 11$).
+\end{enumerate}
+
+\begin{tipbox}
+The algorithm prioritises critical loads over generators when both are affordable. CL3 (0.015~pu) is connected at Step~2 even though G2 (bus~3) has a higher R/SR ratio, because the algorithm serves affordable CLs first, sorted by ascending power demand.
+\end{tipbox}
+
+\subsection{Generator Status at Each Step}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Generator status evolution (all steps)}\label{tab:grid12gen}
+\begin{tabular}{cclccccc}
+\toprule
+Step & Time & Gen & Bus & Status & $P_\text{out}$ & $P_\text{min}$ & $P_\text{max}$ \\
+\midrule
+0 & 0.0 & G1 & 1 & Online(BS) & 0.0000 & 0.0000 & 0.0000 \\
+\midrule
+1 & 7.0 & G1 & 1 & Ramping & +0.0200 & 0.0000 & 0.0933 \\
+1 & 7.0 & G3 & 5 & Cranking(done@13) & $-$0.0200 & $-$0.020 & $-$0.020 \\
+\midrule
+2 & 9.0 & G1 & 1 & Ramping & +0.0351 & 0.0000 & 0.1200 \\
+2 & 9.0 & G3 & 5 & Cranking(done@13) & $-$0.0200 & $-$0.020 & $-$0.020 \\
+\midrule
+3 & 10.0 & G1 & 1 & Ramping & +0.0601 & 0.0000 & 0.1333 \\
+3 & 10.0 & G3 & 5 & Cranking(done@13) & $-$0.0200 & $-$0.020 & $-$0.020 \\
+\midrule
+4 & 16.0 & G1 & 1 & Ramping & +0.0404 & 0.0000 & 0.2133 \\
+4 & 16.0 & G3 & 5 & Ramping & +0.0197 & 0.0197 & 0.1030 \\
+\midrule
+5 & 19.0 & G1 & 1 & Ramping & +0.0483 & 0.0000 & 0.2533 \\
+5 & 19.0 & G3 & 5 & Ramping & +0.0418 & 0.0418 & 0.1251 \\
+\midrule
+6 & 20.0 & G1 & 1 & Ramping & +0.0502 & 0.0000 & 0.2667 \\
+6 & 20.0 & G3 & 5 & Ramping & +0.0549 & 0.0549 & 0.1383 \\
+6 & 20.0 & G4 & 6 & Cranking(done@25) & $-$0.0150 & $-$0.015 & $-$0.015 \\
+\midrule
+7 & 21.0 & G1 & 1 & Ramping & +0.0685 & 0.0000 & 0.2800 \\
+7 & 21.0 & G2 & 3 & Cranking(done@26) & $-$0.0400 & $-$0.040 & $-$0.040 \\
+7 & 21.0 & G3 & 5 & Ramping & +0.0770 & 0.0770 & 0.1603 \\
+7 & 21.0 & G4 & 6 & Cranking(done@25) & $-$0.0150 & $-$0.015 & $-$0.015 \\
+\midrule
+8 & 24.0 & G1 & 1 & Ramping & +0.0649 & 0.0000 & 0.3200 \\
+8 & 24.0 & G2 & 3 & Cranking(done@26) & $-$0.0400 & $-$0.040 & $-$0.040 \\
+8 & 24.0 & G3 & 5 & Ramping & +0.0906 & 0.0906 & 0.1739 \\
+8 & 24.0 & G4 & 6 & Cranking(done@25) & $-$0.0150 & $-$0.015 & $-$0.015 \\
+8 & 24.0 & G5 & 11 & Cranking(done@32) & $-$0.0100 & $-$0.010 & $-$0.010 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Interpreting the table.}
+At Step~1, G1 provides 0.0200~pu to power G3's cranking load. G3 finishes cranking at $t = 7 + 6 = 13$~min. By Step~4, G3 has transitioned to production (status: Ramping) and now produces 0.0197~pu. Note how G1's $P_\text{max}$ grows from 0.0933~pu at Step~1 to 0.3200~pu at Step~8 as the planning window advances and more ramping capacity becomes available.
+
+At Step~7, two generators are cranking simultaneously (G2 at 0.040~pu and G4 at 0.015~pu), requiring G1 and G3 to supply both the critical loads (0.090~pu) and the cranking demand (0.055~pu), plus system losses.
+
+\subsection{Critical Load Connection Sequence}
+
+\begin{table}[H]\centering\small
+\caption{Critical load connection sequence}\label{tab:grid12cl}
+\begin{tabular}{cccccl}
+\toprule
+CL & Bus & P (pu) & Q (pu) & Connected at & Notes \\
+\midrule
+CL3 & 6 & 0.015 & 0.008 & Step~2 ($t = 9.0$) & Bus~6 newly energised via L6 \\
+CL1 & 4 & 0.025 & 0.012 & Step~3 ($t = 10.0$) & Bus~4 already energised from Step~1 \\
+CL2 & 10 & 0.020 & 0.010 & Step~4 ($t = 16.0$) & Requires T2 (6~min switching) \\
+CL4 & 3 & 0.030 & 0.015 & Step~5 ($t = 19.0$) & Bus~3 newly energised via L4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All four critical loads are connected by Step~5 ($t = 19.0$~min), well before the final milestone. CL3 (smallest, 0.015~pu) is connected first because the priority list ranks affordable CLs by ascending power demand.
+
+\subsection{Generator Milestone Times}
+
+\begin{table}[H]\centering\small
+\caption{Individual generator milestones}\label{tab:grid12genmile}
+\begin{tabular}{ccccccc}
+\toprule
+Gen & Bus & Capacity & Start Time & Crank Done & Min Output Time & Status \\
+\midrule
+G1 & 1 & 2.00 & 0.0 & 0.0 & 0.0 & BlackStart \\
+G2 & 3 & 0.60 & 21.0 & 26.0 & 43.5 & NBS \\
+G3 & 5 & 0.50 & 7.0 & 13.0 & 27.4 & NBS \\
+G4 & 6 & 0.35 & 20.0 & 25.0 & 42.0 & NBS \\
+G5 & 11 & 0.30 & 24.0 & 32.0 & 53.0 & NBS \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+G5 (bus~11) is the bottleneck generator: it starts latest (24.0~min), finishes cranking latest (32.0~min), and reaches minimum output latest (53.0~min), thereby determining $M_2$ and $M_3$.
+
+\subsection{OPF Solver Performance}
+
+\begin{table}[H]\centering\small
+\caption{OPF call details for Grid12}\label{tab:grid12opf}
+\begin{tabular}{ccclccccc}
+\toprule
+\# & Step & Time & Target & $V_\text{min}$ & $V_\text{max}$ & $P_\text{gen}$ & $P_\text{load}$ & $P_\text{loss}$ \\
+\midrule
+1 & 1 & 7.0 & G3 (gen) & 0.9992 & 1.0004 & 0.0200 & 0.0200 & 0.000022 \\
+2 & 2 & 9.0 & CL3 & 0.9992 & 1.0004 & 0.0351 & 0.0350 & 0.000058 \\
+3 & 3 & 9.0 & CL1 & 0.9992 & 1.0004 & 0.0601 & 0.0600 & 0.000098 \\
+4 & 4 & 16.0 & CL2 & 0.9991 & 1.0005 & 0.0601 & 0.0600 & 0.000054 \\
+5 & 5 & 19.0 & CL4 & 0.9989 & 1.0004 & 0.0901 & 0.0900 & 0.000135 \\
+6 & 6 & 19.0 & G4 (gen) & 0.9991 & 1.0006 & 0.1052 & 0.1050 & 0.000154 \\
+7 & 7 & 20.0 & G2 (gen) & 0.9946 & 1.0041 & 0.1454 & 0.1450 & 0.000421 \\
+8 & 8 & 24.0 & G5 (gen) & 0.9951 & 1.0017 & 0.1554 & 0.1550 & 0.000427 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All 8 OPF calls converge successfully (100\% success rate). The voltage envelope is $[0.9946,\, 1.0041]$~pu---well within the $[0.90,\, 1.10]$ limits. Maximum active power loss is only 0.000427~pu, reflecting the light loading during early restoration.
+
+\paragraph{OPF Diagnostic Example (Step~8).}
+The detailed OPF diagnostics (from \texttt{opf\_diag.txt}) for the final step show:
+\begin{itemize}[nosep]
+  \item \textbf{Active generators:} G1 (bus~1, $P_\text{now}=0.0685$, $P_\text{max}=0.2018$) and G3 (bus~5, $P_\text{now}=0.0770$, $P_\text{max}=0.1603$)
+  \item \textbf{Cranking generators:} G2 (bus~3, fixed load 0.040~pu) and G4 (bus~6, fixed load 0.015~pu)
+  \item \textbf{Target:} G5 (bus~11, $SR = 0.010$~pu)
+  \item \textbf{Bus loads:} Bus~3 = 0.070~pu (CL4 + G2 cranking), Bus~4 = 0.025~pu (CL1), Bus~6 = 0.030~pu (CL3 + G4 cranking), Bus~10 = 0.020~pu (CL2), Bus~11 = 0.010~pu (G5 target)
+  \item \textbf{Post-OPF FixB correction:} G1 output adjusted to 0.0649~pu, G3 to 0.0906~pu
+\end{itemize}
+
+\subsection{Milestones}
+
+\begin{table}[H]\centering
+\caption{Grid12 restoration milestones}\label{tab:milestone12}
+\begin{tabular}{llc}
+\toprule
+Milestone & Definition & Time (min) \\
+\midrule
+$M_1$ & All NBS generators cranking \& all CLs connected & 24.0 \\
+$M_2$ & All NBS generators finished cranking & 32.0 \\
+$M_3$ & All NBS generators at minimum output & 53.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Network Energization Progress}
+
+\begin{table}[H]\centering\small
+\caption{Network energization by step}\label{tab:grid12net}
+\begin{tabular}{cccccl}
+\toprule
+Step & Time & Buses ON & Lines ON & Trans ON & New Branches \\
+\midrule
+0 & 0.0 & 1/12 & 0/12 & 0/2 & --- \\
+1 & 7.0 & 3/12 & 2/12 & 0/2 & L3, L5 \\
+2 & 9.0 & 4/12 & 3/12 & 0/2 & L6 \\
+3 & 10.0 & 4/12 & 3/12 & 0/2 & (none) \\
+4 & 16.0 & 5/12 & 3/12 & 1/2 & T2 \\
+5 & 19.0 & 6/12 & 4/12 & 1/2 & L4 \\
+6 & 20.0 & 6/12 & 4/12 & 1/2 & (none) \\
+7 & 21.0 & 6/12 & 4/12 & 1/2 & (none) \\
+8 & 24.0 & 7/12 & 5/12 & 1/2 & L11 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At the end of the restoration ($M_1 = 24.0$~min), 7 of 12 buses are energised, all 4 critical loads are connected, and all 5 generators are either producing or cranking. Buses not energised: \{2, 7, 8, 9, 12\}. Transformer T1 (2--7) remains unused---the algorithm found that the Area~B connection via T2 (6--10) was sufficient.
+
+\subsection{Final Power Balance}
+
+At Step~8 ($t = 24.0$~min), the HITS diagnostic log reports:
+\begin{itemize}[nosep]
+  \item \textbf{Active generation:} G1 = 0.0649~pu, G3 = 0.0906~pu $\Rightarrow$ total = 0.1555~pu
+  \item \textbf{Cranking demand:} G2 = 0.040~pu, G4 = 0.015~pu, G5 = 0.010~pu $\Rightarrow$ total = 0.065~pu
+  \item \textbf{Critical load served:} CL1--CL4 $\Rightarrow$ total = 0.090~pu
+  \item \textbf{Dispatchable loads:} DL1 (bus~5), DL2 (bus~11), DL3 (bus~3) all connected at zero dispatch
+  \item \textbf{System losses:} 0.000427~pu
+  \item \textbf{Power mismatch:} 0.000431~pu (negligible)
+\end{itemize}
+
+\subsection{Final Network State}
+
+\begin{itemize}[nosep]
+  \item \textbf{Buses energised:} 7/12 --- \{1, 3, 4, 5, 6, 10, 11\}
+  \item \textbf{Buses not energised:} \{2, 7, 8, 9, 12\}
+  \item \textbf{Lines energised:} 5/12 --- L3(1--4), L4(3--6), L5(4--5), L6(5--6), L11(10--11)
+  \item \textbf{Transformers energised:} 1/2 --- T2(6--10); T1(2--7) unused
+  \item \textbf{Critical loads:} 4/4 connected
+  \item \textbf{Dispatchable loads:} 3/3 connected (all at zero dispatch)
+\end{itemize}
+
+\begin{notebox}
+Transformer T1 (2--7) remains unused because the algorithm found that the path via $1 \to 4 \to 5 \to 6 \to 10$ (using T2) was sufficient to reach Area~B targets. Only 5 of 12 lines and 1 of 2 transformers were needed, demonstrating that restoration does not require full network re-energisation.
+\end{notebox}
+
+
+% ====================================================================
+\clearpage
+\section{Output Files and Diagnostics}\label{sec:output}
+% ====================================================================
+
+After execution, GRIM generates the following files in the \texttt{Monitoring/} subdirectory:
+
+\begin{table}[H]\centering\small
+\caption{GRIM output files}
+\begin{tabular}{lp{9cm}}
+\toprule
+\textbf{File} & \textbf{Description} \\
+\midrule
+\texttt{HITS\_log.txt} & Detailed step-by-step diagnostic log with generator status, bus/line state, and power balance at each step \\
+\texttt{opf\_diag.txt} & Per-OPF-call diagnostics: generator classification, bus loads, voltage extremes, convergence info \\
+\texttt{GRIM\_results\_*.mat} & Complete Grid structure as a MATLAB \texttt{.mat} file for post-processing \\
+\texttt{GRIM\_Report\_*.md} & Self-contained Markdown report with all input data, step timeline, generator/load status, milestones, and final state \\
+\texttt{opf\_timeseries.csv} & Per-OPF-call summary in CSV format \\
+\texttt{opf\_voltage\_profiles.csv} & Per-OPF-call bus voltage magnitudes \\
+\texttt{opf\_monitor.mat} & Structured OPF monitoring data \\
+\texttt{opf\_mpc\_dump.mat} & Raw MATPOWER case structures for each OPF call \\
+\texttt{GRIM\_PowerTrajectory\_*.png} & Power trajectory plot (PNG, 200 dpi) \\
+\texttt{GRIM\_PowerTrajectory\_*.fig} & MATLAB figure file for interactive inspection \\
+\texttt{GRIM\_Viewer\_*.html} & Interactive HTML viewer \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Post-Processing in MATLAB}
+
+\begin{lstlisting}
+>> load('Monitoring/GRIM_results_Grid12.mat')
+>> Grid.Generator.StartTime           % [0, 21, 7, 20, 24]
+>> Grid.Generator.P_Out.Step_8        % Final step outputs
+>> Grid.Time.Step_8                   % Final system time = 24.0
+
+% Read OPF timeseries
+>> T = readtable('Monitoring/opf_timeseries.csv');
+>> plot(T.time, T.Pgen, '-o')
+>> xlabel('Time (min)'); ylabel('Total Pgen (pu)')
+\end{lstlisting}
+
+
+% ====================================================================
+\clearpage
+\section{Frequently Asked Questions}
+% ====================================================================
+
+\begin{enumerate}
+  \item \textbf{Error: ``MATPOWER not found on path''}
+
+  Ensure MATPOWER is installed and its path is saved:
+\begin{lstlisting}[numbers=none]
+>> which runopf          % Should return the MATPOWER path
+>> install_matpower      % If not found, re-run the installer
+>> savepath              % Permanently save the path
+\end{lstlisting}
+
+  \item \textbf{OPF does not converge}
+
+  Check \texttt{opf\_diag.txt} for diagnostics. Common causes: insufficient generator capacity, extreme voltage drops due to topology, or transformer tap ratio not set to 1.0. Try backtracking mode: \texttt{GRIM\_Run('System', 'backtrack')}. Also try changing the GenQModel in Settings to Model~1 (Ratio) for more stable voltage behaviour.
+
+  \item \textbf{Greedy solver fails but system seems feasible}
+
+  Some systems require a non-obvious generator ordering due to temporal coupling of cranking durations. Use the backtracking solver, which automatically tries alternative orderings.
+
+  \item \textbf{Can I use GRIM for systems with multiple black-start units?}
+
+  GRIM currently supports a single BS generator. Multiple BS units would require modifications to the depth search initialisation and the FixB trajectory logic.
+
+  \item \textbf{The GUI does not respond during a solve}
+
+  This is expected because \texttt{evalc()} blocks the MATLAB main thread. The progress window continues to update. To interrupt, press \texttt{Ctrl+C} in the MATLAB Command Window.
+
+  \item \textbf{How do I convert a MATPOWER case to GRIM format?}
+
+  Use the Data Generator: launch \fname{GRIM\_DataGen} (or click \btn{Generate New Data} in the GUI), load a case from the \fpath{MatpowerCase/} directory, configure parameters across the three tabs, and click \btn{Generate Files}.
+
+  \item \textbf{How do I verify that Settings changes take effect?}
+
+  After clicking \btn{Run Solver}, check the console output. The active configuration is echoed at the start of each run, showing the effective GenQModel, voltage limits, and other parameters.
+
+  \item \textbf{Which GenQModel should I use?}
+
+  Model~1 (Ratio) is recommended as the default for most applications. It provides stable voltage behaviour and is $P$-independent. Use Model~2 (Circle) when you need physically accurate generator capability modelling, but be aware it may cause OPF infeasibility in tightly constrained systems. Model~3 (Linear) provides a compromise.
+\end{enumerate}
+
+
+% ====================================================================
+\clearpage
+\section*{Appendix A: Notation}
+\addcontentsline{toc}{section}{Appendix A: Notation}
+% ====================================================================
+
+\begin{longtable}{cp{10cm}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} \\
+\midrule
+$\mathcal{G}_\text{NBS}$ & Set of non-black-start generators \\
+$\mathcal{G}_\text{active}$ & Set of generators currently controllable by OPF \\
+$\mathcal{L}_\text{CL}$ & Set of critical loads \\
+$R_g$ & Ramping rate of generator $g$ (pu/hr) \\
+$SR_g$ & Start-up power requirement of generator $g$ (pu) \\
+$C_g$ & Rated capacity of generator $g$ (pu) \\
+$S_\text{rated}$ & Rated apparent power of generator (pu) \\
+$\Delta t_{\text{crank},g}$ & Cranking time of generator $g$ (min) \\
+$P_{\min,\text{tech}}$ & Minimum technical output $= C_g \times \text{MinOutputRate}_g$ \\
+$D$ & Current search depth \\
+$\mathcal{B}_D$ & Set of buses reachable within depth $D$ (boundary depth) \\
+$B_{ij}$ & Line charging susceptance of line $(i,j)$ (pu) \\
+$B_\text{BIG}$ & Transformer penalty weight in distance matrix ($= 100$) \\
+$\mathbf{TM}$ & Topology matrix (adjacency matrix of energised branches) \\
+$\mathbf{CM}$ & Connectivity matrix (adjacency matrix of all branches) \\
+$\mathbf{DM}$ & Distance matrix ($|B|$-weighted for Dijkstra routing) \\
+$\alpha_U, \alpha_L$ & Upper and lower Q/P ratios (Model~1) \\
+$Q_\text{rated}$ & Reactive power capability at $P = 0$ (Model~3) \\
+$Q_{\min@P_{\max}}$ & Residual Q capability at $P = P_{\max}$ (Model~3) \\
+$M_1, M_2, M_3$ & Restoration milestone times \\
+$t_\text{branch}$ & Branch switching time (sum along path) \\
+$t_\text{ramp}$ & Time for generators to ramp to new dispatch \\
+$\Delta t_\text{step}$ & Total time advance per step \\
+$\Delta t$ & Planning time window for GenPLimit (default 10~min) \\
+$k$ & Ramping rate in pu/min $= R_g / 60$ \\
+$P_\text{CL}$ & Active power demand of a critical load (pu) \\
+$r_\text{crank}$ & Cranking Q/P ratio (default 0.75) \\
+\bottomrule
+\end{longtable}
+
+
+% ====================================================================
+\clearpage
+\section*{Appendix B: Complete Configuration Reference}
+\addcontentsline{toc}{section}{Appendix B: Configuration Reference}
+% ====================================================================
+
+All configuration parameters are defined in \fname{Config/GRIM\_Config.m} and can be modified via the Settings dialog or command-line override.
+
+\begin{longtable}{lcp{7.5cm}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endhead
+\texttt{TimeStep} & 10 & Planning time step (min) \\
+\texttt{MinOperationTime} & 1 & Minimum time per operation (min) \\
+\texttt{InitDepth} & 1 & Starting BD search depth \\
+\texttt{MaxSteps} & 200 & Safety limit: max restoration steps \\
+\texttt{MaxBacktrack} & 2 & Max backtrack layers \\
+\texttt{Vmax} & 1.10 & Global bus voltage upper limit (pu) \\
+\texttt{Vmin} & 0.90 & Global bus voltage lower limit (pu) \\
+\texttt{UsePerBusVlimit} & true & Use per-bus limits from data if available \\
+\texttt{GenQModel} & 1 & Q-limit model (0=Fixed, 1=Ratio, 2=Circle, 3=Linear) \\
+\texttt{GenQPratioUpper} & 0.75 & Model~1: $Q_{\max} = +\alpha_U \cdot P_{\max}$ \\
+\texttt{GenQPratioLower} & 0.75 & Model~1: $Q_{\min} = -\alpha_L \cdot P_{\max}$ \\
+\texttt{LinearQmaxRatio} & 0.75 & Model~3: $Q_\text{rated} = r \cdot P_{\max}$ \\
+\texttt{LinearQminAtPmax} & 0.20 & Model~3: $Q_{\min@P_{\max}} = r \cdot P_{\max}$ \\
+\texttt{CrankQPratio} & 0.75 & Cranking reactive ratio: $Q = r \cdot SR$ \\
+\texttt{DLcostCoeff} & $-100$ & Dispatchable load cost coefficient \\
+\texttt{GenCostType} & \texttt{'mindev'} & Generator cost: $(P - P_0)^2$ \\
+\texttt{UsePriority} & false & Use Priority field for target ordering \\
+\texttt{ReportMaxBusForInput} & 30 & Show input data in report when $n_\text{bus} \leq$ this \\
+\texttt{LineTimeMin/Max} & 10/15 & Default line switching time range (min) \\
+\texttt{TranTimeMin/Max} & 15/25 & Default transformer switching time range (min) \\
+\bottomrule
+\end{longtable}
+
+
+% ====================================================================
+% ===== BACK COVER =====
+% ====================================================================
+\clearpage
+\thispagestyle{empty}
+\vspace*{\fill}
+
+\begin{center}
+\includegraphics[width=4.5cm]{grires_logo.png}\\[1cm]
+
+{\fontsize{24}{28}\selectfont\bfseries\sffamily\color{grim-blue} GRIM\textsuperscript{TM}}\\[0.3cm]
+{\large\sffamily Generic Restoration Intelligent Milestone}\\[0.3cm]
+{\normalsize\sffamily Version 3.0.0}\\[0.8cm]
+
+{\normalsize\sffamily A tool of the GriRes\textsuperscript{TM} Suite}\\
+{\normalsize\sffamily (Grid Resilience Suite)}\\[1.5cm]
+
+\rule{8cm}{0.4pt}\\[0.8cm]
+
+{\normalsize
+\begin{tabular}{rl}
+\textbf{Author:} & Dr.\ Francis Yunhe Hou \\
+\textbf{Contact:} & \url{yunhe.hou@gmail.com} \\
+\textbf{Source:} & \url{https://github.com/GriRes/GRIM} \\
+\textbf{License:} & GPL-3.0-or-later (free and open-source) \\
+ & Commercial license available for proprietary use \\
+\textbf{Language:} & MATLAB \\
+\textbf{Dependency:} & MATPOWER $\geq$ 7.0 \\
+\end{tabular}
+}\\[1.5cm]
+
+\rule{8cm}{0.4pt}\\[0.5cm]
+
+{\small\sffamily Copyright \copyright{} 2017--2026 Francis Yunhe Hou.}\\[0.2cm]
+{\small\sffamily GRIM\textsuperscript{TM} and GriRes\textsuperscript{TM} are trademarks of Francis Yunhe Hou.}\\[0.2cm]
+{\small\sffamily\color{black!50} This software includes AI-assisted code contributions.}\\[0.2cm]
+{\small\sffamily\color{black!50} See source file headers for details.}
+\end{center}
+
+\vspace*{\fill}
+
+\end{document}

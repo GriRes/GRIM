@@ -1,4 +1,4 @@
-% GRIM(TM) — Generic Restoration Intelligent Milestone v3.0.0
+% GRIM(TM) — Generic Restoration Intelligent Milestone Version 4.0.0
 % A tool of the GriRes(TM) Suite (Grid Resilience Suite)
 %
 % Copyright (c) 2017-2026 Francis Yunhe Hou
@@ -16,6 +16,7 @@ addpath(fullfile(grimRoot, 'GridData'));
 addpath(fullfile(grimRoot, 'GRM1'));
 addpath(fullfile(grimRoot, 'Monitoring'));
 addpath(fullfile(grimRoot, 'Config'));
+addpath(fullfile(grimRoot, 'Constraints'));
 %%
 % Add MATPOWER to path (must be installed separately)
 if ~exist('runopf','file')

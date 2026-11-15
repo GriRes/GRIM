@@ -1,4 +1,4 @@
-% GRIM(TM) — Generic Restoration Intelligent Milestone v3.0.0
+% GRIM(TM) — Generic Restoration Intelligent Milestone Version 4.0.0
 % A tool of the GriRes(TM) Suite (Grid Resilience Suite)
 %
 % Copyright (c) 2017-2026 Francis Yunhe Hou
@@ -80,5 +80,16 @@ cfg.LineTimeMin       = 10;       % Default line switching time lower bound (min
 cfg.LineTimeMax       = 15;       % Default line switching time upper bound (min)
 cfg.TranTimeMin       = 15;       % Default transformer switching time lower bound (min)
 cfg.TranTimeMax       = 25;       % Default transformer switching time upper bound (min)
+
+%% ---- I. Validation mode ----
+cfg.ValidateStopOnFail = true;    % true  = abort on first infeasible step
+                                  % false = skip failed steps and continue
+
+%% ---- J. Frequency / RoCoF constraint ----
+cfg.EnableFreqCheck  = false;     % MASTER SWITCH - default OFF (golden intact)
+cfg.RoCoFmax         = 0.5;       % Max RoCoF (Hz/s); NERC-typical planning value
+cfg.SysFreq          = 60;        % Nominal frequency (Hz); set 50 for 50-Hz grids
+cfg.FreqMargin       = 0.8;       % Safety factor on dP_max
+cfg.DefaultInertiaH  = 4.0;       % Fallback H when gen file lacks the column (s)
 
 end

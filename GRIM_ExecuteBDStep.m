@@ -1,4 +1,4 @@
-% GRIM(TM) — Generic Restoration Intelligent Milestone v3.0.0
+% GRIM(TM) — Generic Restoration Intelligent Milestone Version 4.0.0
 % A tool of the GriRes(TM) Suite (Grid Resilience Suite)
 %
 % Copyright (c) 2017-2026 Francis Yunhe Hou
@@ -25,6 +25,11 @@ function [success, Grid, chosen_key] = GRIM_ExecuteBDStep(Grid, skip_keys)
 success    = 0;
 chosen_key = '';
 
+%% ---- Update LEG state (fuel depletion, urgency) ----
+if isfield(Grid.Load, 'LEG') && ~isempty(Grid.Load.LEG.ID)
+    Grid = LEG_UpdateState(Grid);
+end
+
 maxDepth    = max(Grid.Bus.ID);
 prev_nBus   = 0;
 
@@ -36,6 +41,19 @@ fprintf('Step=%d\n', step_num);
 
 %% ---- Depth loop: expand BD until targets found or exhausted ----
 Grid_clean = Grid;  % fallback if no targets found at any depth
+stepFreqBound = false;  % true if any candidate this step was freq-check rejected
+
+% Check if LEG buses are unreachable (need full depth expansion)
+legBusesNeeded = [];
+if isfield(Grid.Load, 'LEG') && ~isempty(Grid.Load.LEG.ID)
+    legOn_check = GetStepValue(Grid, 'Grid.Load.LEG.IsOn', step_num - 1);
+    for li = 1:length(Grid.Load.LEG.ID)
+        if legOn_check(li) == 0
+            legBusesNeeded = [legBusesNeeded, double(Grid.Load.LEG.BusID(li))]; %#ok<AGROW>
+        end
+    end
+end
+
 for D = 1:maxDepth
     Grid = UpdateStepValue(Grid, 'Grid.Parameters.D', step_num, D);
 
@@ -45,8 +63,15 @@ for D = 1:maxDepth
 
     curr_nBus = length(Grid.Bus.BusSet);
     if D > 1 && curr_nBus == prev_nBus
-        fprintf('  [DEPTH] D=%d: no new buses (%d). Stopping.\n', D, curr_nBus);
-        break;
+        % Don't break early if LEG buses still not in BusSet
+        allLEGFound = isempty(legBusesNeeded) || ...
+            all(ismember(legBusesNeeded, Grid.Bus.BusSet));
+        if allLEGFound
+            fprintf('  [DEPTH] D=%d: no new buses (%d). Stopping.\n', D, curr_nBus);
+            break;
+        else
+            fprintf('  [DEPTH] D=%d: no new buses, but LEG bus(es) still unreachable. Continuing.\n', D);
+        end
     end
     prev_nBus = curr_nBus;
 
@@ -95,13 +120,56 @@ for D = 1:maxDepth
             Grid.NextGeneratorReference = 0;
         end
 
+        % For LEG targets: compute the ramp increment for OPF
+        if strcmp(target.type, 'leg')
+            Grid.CurrentLEGStep = LEG_PrepareStep(Grid, target.id);
+        else
+            Grid.CurrentLEGStep = [];
+        end
+
         % Energize path to this single target
+        Grid.Success = [];  % clear stale OPF result before path search
         Grid = GRM1_EnergizePath(Grid);
 
         % Check if EnergizePath flagged unreachable
-        if isfield(Grid, 'Success') && Grid.Success == 0 && Grid.BranchTime == 0
+        if isfield(Grid, 'Success') && isscalar(Grid.Success) && Grid.Success == 0 && Grid.BranchTime == 0
             fprintf('  Target %s (bus %d): no path. Skipping.\n', key, target.bus);
             continue;
+        end
+
+        % ---- Frequency/RoCoF pre-check (skipped entirely when disabled) ----
+        if Grid.Config.EnableFreqCheck
+            allTime_fc      = GetStepValue(Grid, 'Grid.Time', step_num - 1) + Grid.BranchTime;
+            genOn_prev_fc   = GetStepValue(Grid, 'Grid.Generator.IsOn', step_num - 1);
+            genStartTime_fc = Grid.Generator.StartTime;
+            genCrank_fc     = Grid.Generator.TimeToCrank;
+
+            % Units mid-crank (StartTime set, still inside TimeToCrank) are a
+            % load, not a source -- they contribute zero inertia (sec.2).
+            crankingNow_fc = (genStartTime_fc > 0) & ...
+                             (allTime_fc < genStartTime_fc + genCrank_fc);
+            genOnline_fc = (genOn_prev_fc(:) > 0) & ~crankingNow_fc(:);
+
+            switch target.type
+                case 'cl'
+                    dP_step_fc = Grid.Load.CriticalLoad.P(target.id);
+                case 'leg'
+                    dP_step_fc = Grid.CurrentLEGStep.delta_p;
+                otherwise   % 'gen': crank load = StartRequirement
+                    dP_step_fc = Grid.Generator.StartRequirement(target.id);
+            end
+
+            [fc_pass, fc_dP_allowed, fc_info] = GRIM_FreqCheck( ...
+                Grid.Generator.H, Grid.Generator.Capacity, genOnline_fc, ...
+                dP_step_fc, Grid.Config);
+
+            if ~fc_pass
+                stepFreqBound = true;
+                fprintf(['  Target %s (bus %d): FREQ CHECK FAILED ' ...
+                    '(dP_step=%.4f > dP_allowed=%.4f, RoCoF=%.4f Hz/s). Skipping.\n'], ...
+                    key, target.bus, dP_step_fc, fc_dP_allowed, fc_info.RoCoF_at_dP);
+                continue;
+            end
         end
 
         % Run OPF
@@ -112,13 +180,32 @@ for D = 1:maxDepth
         if Grid.Success == 1
             fprintf('  Target %s (bus %d): OPF SUCCEED!\n', key, target.bus);
 
+            if Grid.Config.EnableFreqCheck
+                fc_record             = fc_info;
+                fc_record.target_type = target.type;
+                fc_record.target_id   = target.id;
+                fc_record.dP_step     = dP_step_fc;
+                fc_record.dP_allowed  = fc_dP_allowed;
+                Grid = UpdateStepValue(Grid, 'Grid.FreqCheck', step_num, fc_record);
+            end
+
             % Compute time and commit
             % Both gen and CL targets: online generators may ramp
             Grid = GRM1_CalculateTime(Grid);
             Grid = GRM1_UpdateGrid(Grid);
 
+            % LEG-specific: update p_grid and check completion
+            if strcmp(target.type, 'leg')
+                Grid = LEG_CommitStep(Grid, target.id);
+            end
+
+            % Reset idle counter on successful non-idle step
+            Grid.ConsecIdle = 0;
+
             success    = 1;
             chosen_key = key;
+            Grid.ConsecIdle = 0;  % reset consecutive idle counter
+            Grid = local_BumpFreqBind(Grid, stepFreqBound);
 
             HITS_Logger(Grid, 'step_end');
             return;
@@ -132,15 +219,30 @@ end
 % If we get here, no target at any depth succeeded
 fprintf('  [BD] All targets exhausted at step %d.\n', step_num);
 
-% Check if idle step is needed: all gens started but CLs still pending
+% Check if idle step is needed: all gens started but CLs/LEGs still pending
 allGenOn = all(GetStepValue(Grid_clean, 'Grid.Generator.IsOn', step_num - 1) > 0);
 clOn_prev = GetStepValue(Grid_clean, 'Grid.Load.CriticalLoad.IsOn', step_num - 1);
 anyCLOff  = any(clOn_prev == 0);
+anyLEGOff = false;
+if isfield(Grid_clean.Load, 'LEG') && ~isempty(Grid_clean.Load.LEG.ID)
+    legOn_prev = GetStepValue(Grid_clean, 'Grid.Load.LEG.IsOn', step_num - 1);
+    anyLEGOff = any(legOn_prev == 0);
+end
 
-if allGenOn && anyCLOff
+% Track consecutive idle steps to prevent infinite loops
+if ~isfield(Grid_clean, 'ConsecIdle'); Grid_clean.ConsecIdle = 0; end
+maxConsecIdle = 5;
+
+if allGenOn && (anyCLOff || anyLEGOff) && Grid_clean.ConsecIdle < maxConsecIdle
     % --- Idle step: advance time by dt, ramp generators, no new target ---
-    fprintf('  [IDLE] All gens started, %d CL(s) pending. Advancing time by dt.\n', ...
-        sum(clOn_prev == 0));
+    pendingStr = '';
+    if anyCLOff; pendingStr = sprintf('%d CL(s)', sum(clOn_prev == 0)); end
+    if anyLEGOff
+        if ~isempty(pendingStr); pendingStr = [pendingStr ', ']; end
+        pendingStr = [pendingStr sprintf('%d LEG(s)', sum(legOn_prev == 0))];
+    end
+    fprintf('  [IDLE] All gens started, %s pending. Advancing time by dt. (idle #%d)\n', ...
+        pendingStr, Grid_clean.ConsecIdle + 1);
 
     Grid = Grid_clean;
     dt = Grid.Parameters.TimeStep;
@@ -181,8 +283,18 @@ if allGenOn && anyCLOff
     end
     Grid = UpdateStepValue(Grid, 'Grid.Generator.P_Out', step_num, genPOut);
 
+    % Propagate LEG state to current step
+    if isfield(Grid.Load, 'LEG') && ~isempty(Grid.Load.LEG.ID)
+        Grid = UpdateStepValue(Grid, 'Grid.Load.LEG.IsOn',     step_num, GetStepValue(Grid, 'Grid.Load.LEG.IsOn', step_num - 1));
+        Grid = UpdateStepValue(Grid, 'Grid.Load.LEG.p_grid',   step_num, GetStepValue(Grid, 'Grid.Load.LEG.p_grid', step_num - 1));
+        Grid = UpdateStepValue(Grid, 'Grid.Load.LEG.T_remain', step_num, GetStepValue(Grid, 'Grid.Load.LEG.T_remain', step_num - 1));
+        Grid = UpdateStepValue(Grid, 'Grid.Load.LEG.rho',      step_num, GetStepValue(Grid, 'Grid.Load.LEG.rho', step_num - 1));
+        Grid = UpdateStepValue(Grid, 'Grid.Load.LEG.U',        step_num, GetStepValue(Grid, 'Grid.Load.LEG.U', step_num - 1));
+    end
+
     success    = 1;
     chosen_key = 'idle';
+    Grid.ConsecIdle = Grid_clean.ConsecIdle + 1;
 
     % Mark this step as idle
     if ~isfield(Grid, 'IdleSteps'); Grid.IdleSteps = []; end
@@ -192,12 +304,33 @@ if allGenOn && anyCLOff
     Grid.GeneratorTimePresent = dt;
     Grid.BranchTime = 0;
 
+    Grid = local_BumpFreqBind(Grid, stepFreqBound);
+
     % Log idle step
     HITS_Logger(Grid, 'step_end');
     return;
 end
 
+% If max consecutive idle reached, warn
+if allGenOn && (anyCLOff || anyLEGOff) && Grid_clean.ConsecIdle >= maxConsecIdle
+    fprintf('  [IDLE] Max consecutive idle steps (%d) reached. Returning failure.\n', maxConsecIdle);
+end
+
 % Restore clean state (undo any partial temp modifications)
 Grid = Grid_clean;
+Grid = local_BumpFreqBind(Grid, stepFreqBound);
 
+end
+
+%% ================= helpers =================
+function Grid = local_BumpFreqBind(Grid, stepFreqBound)
+% local_BumpFreqBind  Count steps where the freq/RoCoF check rejected at
+%   least one candidate target this step (Grid.Config.EnableFreqCheck
+%   must be on for stepFreqBound to ever be true; no-op otherwise).
+if Grid.Config.EnableFreqCheck && stepFreqBound
+    if ~isfield(Grid, 'FreqCheck_BindCount')
+        Grid.FreqCheck_BindCount = 0;
+    end
+    Grid.FreqCheck_BindCount = Grid.FreqCheck_BindCount + 1;
+end
 end

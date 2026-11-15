@@ -1,4 +1,4 @@
-% GRIM(TM) — Generic Restoration Intelligent Milestone v3.0.0
+% GRIM(TM) — Generic Restoration Intelligent Milestone Version 4.0.0
 % A tool of the GriRes(TM) Suite (Grid Resilience Suite)
 %
 % Copyright (c) 2017-2026 Francis Yunhe Hou
@@ -31,6 +31,18 @@ end
 
 %% Line preprocessing: filter usable lines and renumber
 Grid.Line.UseableLine = Grid.Line.OriginalID(Grid.Line.OriginalUseableFlag == 1);
+if isempty(Grid.Line.UseableLine)
+    % No usable line (the network may consist of transformers only):
+    % create the fields empty so later code can rely on them.
+    Grid.Line.ID   = [];
+    Grid.Line.Name = {};
+    Grid.Line.I    = [];
+    Grid.Line.J    = [];
+    Grid.Line.R    = [];
+    Grid.Line.X    = [];
+    Grid.Line.B    = [];
+    Grid.Line.Time = [];
+end
 for i = 1:length(Grid.Line.UseableLine)
     TempID = find(Grid.Line.OriginalID == Grid.Line.UseableLine(i));
     Grid.Line.ID(i)   = i;

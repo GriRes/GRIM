@@ -1,4 +1,4 @@
-% GRIM(TM) — Generic Restoration Intelligent Milestone v3.0.0
+% GRIM(TM) — Generic Restoration Intelligent Milestone Version 4.0.0
 % A tool of the GriRes(TM) Suite (Grid Resilience Suite)
 %
 % Copyright (c) 2017-2026 Francis Yunhe Hou
@@ -29,12 +29,32 @@ time_last    = GetStepValue(Grid, 'Grid.Time',                Grid.step - 1);
 busOn_time   = GetStepValue(Grid, 'Grid.Bus.TimeOn',          Grid.step - 1);
 
 %% ---- Target ----
-fromBus = double(Grid.Generator.BusID(Grid.Generator.BlackStartID));
+% Use ALL energized buses as potential sources (not just BS-gen buses).
+% This enables routing from any already-online bus, which:
+%   (a) is essential for Partial-Blackout mode
+%   (b) improves path selection in normal mode at later steps
+fromBus = find(busOn > 0);
+fromBus = fromBus(:)';           % ensure row vector
 toBus   = Grid.CurrentTarget.bus;
 
 %% ---- Form distance matrix & compute shortest path ----
 Grid = GRM1_FormDM(Grid);
-[energize_path, ~] = GRM1_Dijkstra(fromBus, toBus, Grid.DM);
+
+% Special case: target bus is already energized → trivial path (no new branches)
+if toBus > 0 && toBus <= length(busOn) && busOn(toBus) > 0
+    energize_path = [toBus];  % degenerate path — no branches to close
+else
+    % Dijkstra from each energized bus; keep the shortest path
+    energize_path = [];
+    best_cost     = Inf;
+    for si = 1:length(fromBus)
+        [path_i, cost_i] = GRM1_Dijkstra(fromBus(si), toBus, Grid.DM);
+        if ~isempty(path_i) && cost_i < best_cost
+            energize_path = path_i;
+            best_cost     = cost_i;
+        end
+    end
+end
 
 if isempty(energize_path)
     % No path exists

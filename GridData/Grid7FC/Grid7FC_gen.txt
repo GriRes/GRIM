@@ -1,0 +1,9 @@
+%	ID,	Name,	BusID,	Capacity,	BlackStartFlag,	RampingRate,	StartRequirement,	TimeToCrank(min),	Pmin,	Pmax,	MinOutputRate,	Priority,	H
+% Grid7FC = Grid7 with every unit set to H=5.0 s exactly, capacities
+% otherwise unchanged, so GRIM_FreqCheck's step-1 dP_allowed can be hand
+% -verified in closed form for regression scenario R16 (see
+% GRIM_TestRegression.m comment for the worked calculation).
+	1,	1,	1,	1.50,		1,		0.60,		0,			0,			0,	1.50,	0.10,		1,	5.0
+	2,	2,	3,	0.50,		0,		0.30,		0.03,			5,			0,	0.50,	0.20,		1,	5.0
+	3,	3,	5,	0.40,		0,		0.40,		0.02,			8,			0,	0.40,	0.20,		1,	5.0
+	4,	4,	6,	0.25,		0,		0.15,		0.01,			5,			0,	0.25,	0.20,		1,	5.0

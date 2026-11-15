@@ -1,6 +1,6 @@
 % ************************************************************
 %    GRIM(TM) - Generic Restoration Intelligent Milestone
-%    Version 3.0.0 (2026)
+%    Version 4.0.0 (2026)
 %
 %    A tool of the GriRes(TM) Suite
 %    (Grid Resilience Suite)
@@ -9,7 +9,9 @@
 % SPDX-License-Identifier: GPL-3.0-or-later
 %
 % Author:   Dr. Francis Yunhe Hou
-% Contact:  yunhe.hou@gmail.com
+% Contact:  fyhou@vt.edu, yunhe.hou@gmail.com
+% Profile:  https://ece.vt.edu/people/profile/francis-hou.html
+% Homepage: https://francisyhou.github.io
 % Website:  https://github.com/GriRes/GRIM
 %
 % ============================================================
@@ -31,16 +33,16 @@
 % DUAL LICENSING:
 %   This software is also available under a commercial license for
 %   closed-source or proprietary use where GPL terms cannot be met.
-%   Contact: yunhe.hou@gmail.com
+%   Contact: fyhou@vt.edu, yunhe.hou@gmail.com
 %
 % ============================================================
 % AI-ASSISTED DEVELOPMENT NOTICE
 % ============================================================
 % Portions of this software were developed with the assistance of
-% AI-based programming tools (including OpenAI ChatGPT, Anthropic
-% Claude, and xAI Grok). All AI-generated code has been reviewed,
-% tested, and validated by the author. The author assumes full
-% responsibility for the correctness and quality of the final code.
+% Claude, an AI system made by Anthropic. All AI-generated code has
+% been reviewed, tested, and validated by the author. The author
+% assumes full responsibility for the correctness and quality of the
+% final code.
 %
 % ============================================================
 % HERITAGE & EVOLUTION
@@ -93,9 +95,10 @@ function GRIM_GUI()
     S.running    = false;
     S.Grid       = [];
     S.hasResults = false;
-    S.modes      = {'backtrack','greedy'};
+    S.modes      = {'backtrack','greedy','validate'};
     S.modeNames  = {'Backtrack  (tries alternatives)', ...
-                    'Greedy  (fast single-path)'};
+                    'Greedy  (fast single-path)', ...
+                    'Validate  (user-defined sequence)'};
     S.hCon       = [];
     S.animating  = false;
     S.animIdx    = 0;
@@ -151,7 +154,7 @@ function GRIM_GUI()
     FW = min(1380, scr(3)-40);
     FH = min(840,  scr(4)-80);
     fig = figure( ...
-        'Name',['GRIM' char(8482) ' v3.0.0 — Generic Restoration Intelligent Milestone'], ...
+        'Name',['GRIM' char(8482) ' Version 4.0.0 — Generic Restoration Intelligent Milestone'], ...
         'NumberTitle','off','MenuBar','none','ToolBar','none', ...
         'Color',C.bg,'Resize','off','DockControls','off', ...
         'Position',[(scr(3)-FW)/2 (scr(4)-FH)/2 FW FH], ...
@@ -416,22 +419,22 @@ function GRIM_GUI()
         'String',sysPopList(),'Value',max(1,S.sysIdx), ...
         'Position',[SX+16 yy bw 26],'FontSize',10,'FontName','Segoe UI', ...
         'BackgroundColor',C.input,'ForegroundColor',C.txt,'Callback',@onSysChange);
-    yy = yy-32;
+    yy = yy-30;
     uicontrol(fig,'Style','pushbutton','String','Refresh List', ...
-        'Position',[SX+16 yy bw 28],'FontSize',9,'FontName','Segoe UI', ...
+        'Position',[SX+16 yy bw 26],'FontSize',9,'FontName','Segoe UI', ...
         'BackgroundColor',C.btnGray,'ForegroundColor',C.btnTxt,'Callback',@onRefresh);
 
-    yy = yy-38;
+    yy = yy-32;
     sideHdr(SX+16,yy,'SOLVER MODE');
-    yy = yy-28;
+    yy = yy-26;
     S.hModePop = uicontrol(fig,'Style','popupmenu', ...
         'String',S.modeNames,'Value',1, ...
         'Position',[SX+16 yy bw 26],'FontSize',9,'FontName','Segoe UI', ...
         'BackgroundColor',C.input,'ForegroundColor',C.txt);
 
-    yy = yy-34;
-    sideHdr(SX+16,yy,'CONFIG PROFILE');
     yy = yy-28;
+    sideHdr(SX+16,yy,'CONFIG PROFILE');
+    yy = yy-26;
     S.hCfgPop = uicontrol(fig,'Style','popupmenu', ...
         'String',{'Default'},'Value',1, ...
         'Position',[SX+16 yy bw 26],'FontSize',9,'FontName','Segoe UI', ...
@@ -439,18 +442,27 @@ function GRIM_GUI()
         'Callback',@onCfgProfileChange);
     refreshCfgProfiles();
 
-    yy = yy-38;
+    yy = yy-24;
+    S.hPBCheck = uicontrol(fig,'Style','checkbox', ...
+        'String','  Partial Blackout (pre-energized state)', ...
+        'Value',0, ...
+        'Position',[SX+16 yy bw 22],'FontSize',9,'FontName','Segoe UI', ...
+        'ForegroundColor',C.txt,'BackgroundColor',C.side, ...
+        'TooltipString','Start restoration from a partially energized grid');
+
+    yy = yy-30;
     sideHdr(SX+16,yy,'ANALYSIS');
     btnsA = {
-        [char(9654) '  Generate Restoration Strategy'], C.btnMain, @onRun,        44, C.btnMainT
-        'Power Trajectory',  C.btnGray, @onPowerPlot,  34, C.btnViewT
-        'Step Viewer',       C.btnGray, @onStepViewer, 34, C.btnViewT
-        'HTML Viewer',       C.btnGray, @onGenViewer,  34, C.btnViewT
-        'View Report',       C.btnGray, @onOpenReport, 34, C.btnViewT
+        [char(9654) '  Generate Restoration Strategy'], C.btnMain, @onRun,        40, C.btnMainT
+        'Power Trajectory',  C.btnGray, @onPowerPlot,  30, C.btnViewT
+        'Step Viewer',       C.btnGray, @onStepViewer, 30, C.btnViewT
+        'HTML Viewer',       C.btnGray, @onGenViewer,  30, C.btnViewT
+        'LEG Status',        C.btnGray, @onLEGPlot,    30, C.btnViewT
+        'View Report',       C.btnGray, @onOpenReport, 30, C.btnViewT
     };
     S.hBtnSolve = gobjects(1);
     for k = 1:size(btnsA,1)
-        bh = btnsA{k,4};  yy = yy-bh-6;
+        bh = btnsA{k,4};  yy = yy-bh-4;
         hb = uicontrol(fig,'Style','pushbutton','String',btnsA{k,1}, ...
             'Position',[SX+16 yy bw bh], ...
             'FontSize',10,'FontWeight','bold','FontName','Segoe UI', ...
@@ -459,11 +471,11 @@ function GRIM_GUI()
         if k==1, S.hBtnSolve = hb; end
     end
 
-    yy = yy-20;
+    yy = yy-16;
     sideHdr(SX+16,yy,'DATA TOOLS');
     btnsD = {
-        'Edit System Data',  C.btnGray, @onDataEdit,        34, C.btnDataT
-        'Generate New Data', C.btnGray, @(~,~)dataGenDlg(), 34, C.btnDataT
+        'Edit System Data',  C.btnGray, @onDataEdit,        30, C.btnDataT
+        'Generate New Data', C.btnGray, @(~,~)dataGenDlg(), 30, C.btnDataT
     };
     for k = 1:size(btnsD,1)
         bh = btnsD{k,4};  yy = yy-bh-6;
@@ -595,7 +607,7 @@ function GRIM_GUI()
         'FontSize',13,'FontWeight','bold','FontName','Segoe UI', ...
         'ForegroundColor',C.txt,'BackgroundColor',C.bg,'HorizontalAlignment','left');
     uicontrol(fig,'Style','text', ...
-        'String',['V3.0.0  |  A tool of the GriRes' char(8482) ' Suite (Grid Resilience Suite)'], ...
+        'String',['Version 4.0.0  |  A tool of the GriRes' char(8482) ' Suite (Grid Resilience Suite)'], ...
         'Position',[txtX+170 HDR_TOP-HH+8 500 18], ...
         'FontSize',9,'FontName','Segoe UI', ...
         'ForegroundColor',C.dim,'BackgroundColor',C.bg,'HorizontalAlignment','left');
@@ -801,6 +813,53 @@ function GRIM_GUI()
 
         sName = S.sysName;
         sMode = S.modes{get(S.hModePop,'Value')};
+
+        %% ---- Partial Blackout mode: open configuration dialog FIRST ----
+        %  (Must come before Validate so the validation dialog can exclude
+        %   targets that are already online in the partial-blackout state.)
+        pbInitBuses = [];
+        if get(S.hPBCheck, 'Value') == 1
+            try
+                [pbCfg, pbCancelled] = GRIM_PartialBlackoutDialog(sName, gridDataDir);
+            catch ME_pb
+                cLog(sprintf('ERROR: Partial-blackout dialog failed: %s', ME_pb.message));
+                return;
+            end
+            if pbCancelled
+                cLog('Partial-blackout setup cancelled by user.');
+                return;
+            end
+            S.config.PartialBlackout = pbCfg;
+            pbInitBuses = pbCfg.InitOnBuses;
+            cLog(sprintf('Partial blackout: Buses=%s, Lines=%s, Trans=%s', ...
+                mat2str(pbCfg.InitOnBuses), mat2str(pbCfg.InitOnLines), ...
+                mat2str(pbCfg.InitOnTrans)));
+        end
+
+        %% ---- Validate mode: open sequence dialog ----
+        if strcmp(sMode, 'validate')
+            try
+                [valSeq, valStop, valCancelled, valAutoComplete] = ...
+                    GRIM_ValidationDialog(sName, gridDataDir, pbInitBuses);
+            catch ME_vd
+                cLog(sprintf('ERROR: Validation dialog failed: %s', ME_vd.message));
+                return;
+            end
+            if valCancelled
+                cLog('Validation cancelled by user.');
+                return;
+            end
+            if isempty(valSeq)
+                cLog('ERROR: Empty validation sequence.');
+                return;
+            end
+            % Store sequence in config override
+            S.config.UserSequence  = valSeq;
+            S.config.StopOnFail    = valStop;
+            S.config.AutoComplete  = valAutoComplete;
+            cLog(sprintf('Validation sequence: %d targets, StopOnFail=%s, AutoComplete=%s', ...
+                length(valSeq), mat2str(valStop), mat2str(valAutoComplete)));
+        end
 
         S.running = true;
         set(S.hBtnSolve,'Enable','off','String','  Solving...');
@@ -1064,12 +1123,22 @@ function GRIM_GUI()
 
         else
             cLog(sprintf('ERROR: %s', runErr.message));
-            for si = 1:min(8,numel(runErr.stack))
-                cLog(sprintf('  in %s (line %d)',runErr.stack(si).name,runErr.stack(si).line));
+            % An error raised by GRIM itself (identifier GRIM:...) reports a
+            % problem in the input or the settings. Its message is complete,
+            % so the call stack is listed only for unexpected errors.
+            if ~strncmp(runErr.identifier, 'GRIM:', 5)
+                for si = 1:min(8,numel(runErr.stack))
+                    cLog(sprintf('  in %s (line %d)',runErr.stack(si).name,runErr.stack(si).line));
+                end
             end
             setStat([char(10008) ' Error — see console  [' etStr ']'], C.red);
+            errLines = regexp(runErr.message, '\r?\n', 'split');
+            errHead  = strtrim(errLines{1});
+            if numel(errLines) > 1
+                errHead = [regexprep(errHead, ':$', '') '. See console.'];
+            end
             set(S.hOutcome,'String', ...
-                sprintf('  %s  ERROR %s  %s  [%s]', char(9679),char(8212),runErr.message,etStr), ...
+                sprintf('  %s  ERROR %s  %s  [%s]', char(9679),char(8212),errHead,etStr), ...
                 'ForegroundColor',C.red);
             set(S.hResPanel,'ForegroundColor',C.red);
         end
@@ -1099,6 +1168,14 @@ function GRIM_GUI()
             set(S.hStat,'String',curStat);
         catch
         end
+
+        % ---- Clean up validate-mode config fields ----
+        if isfield(S.config, 'UserSequence'),  S.config = rmfield(S.config, 'UserSequence');  end
+        if isfield(S.config, 'StopOnFail'),    S.config = rmfield(S.config, 'StopOnFail');    end
+        if isfield(S.config, 'AutoComplete'),   S.config = rmfield(S.config, 'AutoComplete');   end
+
+        % ---- Clean up partial-blackout config fields ----
+        if isfield(S.config, 'PartialBlackout'), S.config = rmfield(S.config, 'PartialBlackout'); end
 
         S.running = false;
         set(S.hBtnSolve,'Enable','on','String',[char(9654) '  Generate Restoration Strategy']);
@@ -1168,6 +1245,25 @@ function GRIM_GUI()
             try d = load(resFile); GRIM_PlotPower(d.Grid,S.sysName); cLog('Plot generated.');
             catch ME, cLog(sprintf('PlotPower: %s',ME.message)); end
         else, cLog('ERROR: GRIM_PlotPower.m not found.');
+        end
+    end
+
+    function onLEGPlot(~,~)
+        if isempty(S.sysName), cLog('No system selected.'); return; end
+        resFile = fullfile(monDir,sprintf('GRIM_results_%s.mat',S.sysName));
+        if ~exist(resFile,'file'), cLog('No results. Run solver first.'); return; end
+        if exist('GRIM_PlotLEG','file')
+            cLog('Generating LEG status plot...');
+            try
+                d = load(resFile);
+                if ~isfield(d.Grid.Load,'LEG') || isempty(d.Grid.Load.LEG.ID)
+                    cLog('No LEG data in results.');
+                else
+                    GRIM_PlotLEG(d.Grid, S.sysName);
+                    cLog('LEG plot generated.');
+                end
+            catch ME, cLog(sprintf('PlotLEG: %s',ME.message)); end
+        else, cLog('ERROR: GRIM_PlotLEG.m not found.');
         end
     end
 
@@ -1503,7 +1599,7 @@ function GRIM_GUI()
             'FontSize',13,'FontWeight','bold','FontName','Segoe UI', ...
             'ForegroundColor',C.txt,'BackgroundColor',C.bg,'HorizontalAlignment','center');
         y1 = y1 - 26;
-        uicontrol(pg1,'Style','text','String','Version 3.0.0', ...
+        uicontrol(pg1,'Style','text','String','Version 4.0.0', ...
             'Position',[0 y1 aW 22], ...
             'FontSize',11,'FontName','Segoe UI', ...
             'ForegroundColor',C.dim,'BackgroundColor',C.bg,'HorizontalAlignment','center');
@@ -1544,9 +1640,19 @@ function GRIM_GUI()
             'FontSize',12,'FontName','Segoe UI', ...
             'ForegroundColor',C.txt,'BackgroundColor',C.bg,'HorizontalAlignment','center');
         y1 = y1 - 24;
-        uicontrol(pg1,'Style','text','String','yunhe.hou@gmail.com', ...
+        uicontrol(pg1,'Style','text','String','fyhou@vt.edu  |  yunhe.hou@gmail.com', ...
             'Position',[0 y1 aW 20], ...
             'FontSize',10,'FontName','Segoe UI', ...
+            'ForegroundColor',C.dim,'BackgroundColor',C.bg,'HorizontalAlignment','center');
+        y1 = y1 - 18;
+        uicontrol(pg1,'Style','text','String','ece.vt.edu/people/profile/francis-hou.html', ...
+            'Position',[0 y1 aW 18], ...
+            'FontSize',9,'FontName','Segoe UI', ...
+            'ForegroundColor',C.dim,'BackgroundColor',C.bg,'HorizontalAlignment','center');
+        y1 = y1 - 18;
+        uicontrol(pg1,'Style','text','String','francisyhou.github.io', ...
+            'Position',[0 y1 aW 18], ...
+            'FontSize',9,'FontName','Segoe UI', ...
             'ForegroundColor',C.dim,'BackgroundColor',C.bg,'HorizontalAlignment','center');
 
         % Copyright + License
@@ -1582,7 +1688,7 @@ function GRIM_GUI()
             '  Heritage & Evolution'
             ['  ' ln38]
             ''
-            ['  GRIM' TM ' v3.0.0 builds upon the Generic']
+            ['  GRIM' TM ' Version 4.0.0 builds upon the Generic']
             '  Restoration Milestone (GRM) framework,'
             '  originally developed and published in:'
             ''
@@ -1918,11 +2024,10 @@ function GRIM_GUI()
         pa = fullfile(grimRoot,'GRMs_PathAdd.m');
         if exist(pa,'file')
             try
-                owd2 = pwd; cd(grimRoot); GRMs_PathAdd; cd(owd2);
+                localRunPathAdd(grimRoot);
                 cLog('GRIM paths configured.'); return;
             catch ME
                 cLog(['Path warning: ' ME.message]);
-                try cd(owd2); catch, end
             end
         end
         addpath(grimRoot);
@@ -1956,6 +2061,11 @@ function GRIM_GUI()
         if isempty(S.hCon) || ~ishandle(S.hCon), return; end
         old = get(S.hCon,'String');
         if ischar(old), old = {old}; end
+        % MATLAB wraps warning text in '[' BACKSPACE ... ']' BACKSPACE to
+        % colour it in the Command Window. Remove these markers and any
+        % other control character before the line is shown in the console.
+        txt = regexprep(txt, '[\[\]]\x08', '');
+        txt = regexprep(txt, '[\x00-\x08\x0B-\x1F]', '');
         old{end+1} = txt;
         set(S.hCon,'String',old);
         drawnow;
@@ -1982,13 +2092,14 @@ function GRIM_GUI()
         TM = char(8482);
         txt = {
             ''
-            ['  GRIM' TM '  v3.0.0']
+            ['  GRIM' TM '  Version 4.0.0']
             '  Generic Restoration Intelligent Milestone'
             ['  A tool of the GriRes' TM ' Suite (Grid Resilience Suite)']
             ''
             ['  ' char(169) ' 2017-2026  Dr. Francis Yunhe Hou']
             '  Licensed under GPL-3.0-or-later  |  Commercial license available'
             '  github.com/GriRes/GRIM'
+            '  fyhou@vt.edu  |  yunhe.hou@gmail.com'
             ''
             ['  Root:     ' grimRoot]
             ['  GridData: ' gridDataDir]
@@ -2114,4 +2225,15 @@ function GRIM_GUI()
         out = img(rr, cc, :);
     end
 
+end
+
+
+function localRunPathAdd(grimRootIn)
+% GRMs_PathAdd is a script that creates variables. A function that
+% contains nested functions has a static workspace and cannot run it, so
+% the script is run here, in a function without nested functions.
+owdPath = pwd;
+restoreDir = onCleanup(@() cd(owdPath)); %#ok<NASGU>
+cd(grimRootIn);
+GRMs_PathAdd;
 end

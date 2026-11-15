@@ -1,6 +1,6 @@
 % ************************************************************
 %    GRIM(TM) - Generic Restoration Intelligent Milestone
-%    Version 3.0.0 (2026)
+%    Version 4.0.0 (2026)
 %
 %    A tool of the GriRes(TM) Suite
 %    (Grid Resilience Suite)
@@ -9,7 +9,9 @@
 % SPDX-License-Identifier: GPL-3.0-or-later
 %
 % Author:   Dr. Francis Yunhe Hou
-% Contact:  yunhe.hou@gmail.com
+% Contact:  fyhou@vt.edu, yunhe.hou@gmail.com
+% Profile:  https://ece.vt.edu/people/profile/francis-hou.html
+% Homepage: https://francisyhou.github.io
 % Website:  https://github.com/GriRes/GRIM
 %
 % ============================================================
@@ -31,16 +33,16 @@
 % DUAL LICENSING:
 %   This software is also available under a commercial license for
 %   closed-source or proprietary use where GPL terms cannot be met.
-%   Contact: yunhe.hou@gmail.com
+%   Contact: fyhou@vt.edu, yunhe.hou@gmail.com
 %
 % ============================================================
 % AI-ASSISTED DEVELOPMENT NOTICE
 % ============================================================
 % Portions of this software were developed with the assistance of
-% AI-based programming tools (including OpenAI ChatGPT, Anthropic
-% Claude, and xAI Grok). All AI-generated code has been reviewed,
-% tested, and validated by the author. The author assumes full
-% responsibility for the correctness and quality of the final code.
+% Claude, an AI system made by Anthropic. All AI-generated code has
+% been reviewed, tested, and validated by the author. The author
+% assumes full responsibility for the correctness and quality of the
+% final code.
 %
 % ============================================================
 % HERITAGE & EVOLUTION
@@ -75,7 +77,7 @@
 
 
 function cfgOut = GRIM_Settings(cfgIn)
-%GRIM_Settings  Modal settings dialog with 3 tabs
+%GRIM_Settings  Modal settings dialog with 4 tabs
 %
 %   cfgOut = GRIM_Settings(cfgIn)
 %
@@ -84,6 +86,16 @@ function cfgOut = GRIM_Settings(cfgIn)
 
 if nargin < 1 || isempty(cfgIn)
     cfgIn = GRIM_Config();
+end
+
+% Fill any field missing from cfgIn (e.g. a profile saved by an older
+% release) from the defaults, so every control has a value to show.
+defCfg = GRIM_Config();
+defFns = fieldnames(defCfg);
+for dfi = 1:numel(defFns)
+    if ~isfield(cfgIn, defFns{dfi})
+        cfgIn.(defFns{dfi}) = defCfg.(defFns{dfi});
+    end
 end
 
 % Working copy (edits happen here; committed on OK/Save)
@@ -115,7 +127,7 @@ dlg = figure('Name','Solver Settings', ...
     'CloseRequestFcn',@onClose);
 
 % ====================== Tab buttons ======================
-tabNames = {'Solver','OPF','Data Generation'};
+tabNames = {'Solver','OPF','Frequency','Data Generation'};
 nTabs    = numel(tabNames);
 tabW     = 140;  tabH = 32;
 hTabBtn  = gobjects(1, nTabs);
@@ -280,8 +292,55 @@ H.DLcostCoeff = mkEdit(p, num2str(cfg.DLcostCoeff), LX+180, row, 70);
 % Set initial enable state
 onQModelChange();
 
-% ====================== TAB 3: Data Generation ======================
+% ====================== TAB 3: Frequency ======================
 p = hTabPnl(3);
+row = DH - 140 - 20;
+
+row = row - 6;
+mkSection(p, 'Frequency / RoCoF Constraint', LX, row);
+
+row = row - RH - 6;
+H.EnableFreqCheck = uicontrol(p,'Style','checkbox', ...
+    'String','  Enable RoCoF check on every load pickup (default: off)', ...
+    'Value', logical(cfg.EnableFreqCheck), ...
+    'Position',[LX+10 row 480 RH], ...
+    'FontSize',10,'FontName','Segoe UI', ...
+    'ForegroundColor',TXT,'BackgroundColor',BG2, ...
+    'Callback',@onFreqToggle);
+
+row = row - RH - 6;
+H.lblRoCoF = mkLabel(p, 'Max RoCoF (Hz/s):', LX+10, row, 220);
+H.RoCoFmax = mkEdit(p, num2str(cfg.RoCoFmax), LX+240, row, 80);
+
+row = row - RH - 2;
+H.lblSysFreq = mkLabel(p, 'Nominal frequency (Hz):', LX+10, row, 220);
+H.SysFreq = mkEdit(p, num2str(cfg.SysFreq), LX+240, row, 80);
+
+row = row - RH - 2;
+H.lblFreqMargin = mkLabel(p, 'Safety margin on pickup limit (0-1):', LX+10, row, 220);
+H.FreqMargin = mkEdit(p, num2str(cfg.FreqMargin), LX+240, row, 80);
+
+row = row - RH - 2;
+H.lblDefH = mkLabel(p, 'Default inertia constant H (s):', LX+10, row, 220);
+H.DefaultInertiaH = mkEdit(p, num2str(cfg.DefaultInertiaH), LX+240, row, 80);
+
+row = row - RH - 60;
+uicontrol(p,'Style','text','String', ...
+    ['When enabled, a candidate pickup dP is rejected if' ...
+     '  dP > margin x 2 x RoCoFmax x sum(H_i x S_i) / f0,' ...
+     '  summed over the online units.  The inertia constant H of each unit' ...
+     ' is read from column 13 of the generator file; a unit without a' ...
+     ' valid value uses the default H above.  The check also limits each' ...
+     ' reconnection step of a cold-started AIDC (LEG) load.'], ...
+    'Position',[LX+10 row 540 76], ...
+    'FontSize',9,'FontName','Segoe UI','FontAngle','italic', ...
+    'ForegroundColor',DIM,'BackgroundColor',BG2, ...
+    'HorizontalAlignment','left');
+
+onFreqToggle();
+
+% ====================== TAB 4: Data Generation ======================
+p = hTabPnl(4);
 row = DH - 140 - 20;
 
 row = row - 6;
@@ -355,6 +414,31 @@ function onQModelChange(~,~)
     setLabelDim(H.lblLQP, m3on);
 end
 
+function onFreqToggle(~,~)
+    markDirty();
+    fon = logical(get(H.EnableFreqCheck,'Value'));
+    enF = onoff(fon);
+    set(H.RoCoFmax,        'Enable',enF);
+    set(H.SysFreq,         'Enable',enF);
+    set(H.FreqMargin,      'Enable',enF);
+    set(H.DefaultInertiaH, 'Enable',enF);
+    setLabelDim(H.lblRoCoF,      fon);
+    setLabelDim(H.lblSysFreq,    fon);
+    setLabelDim(H.lblFreqMargin, fon);
+    setLabelDim(H.lblDefH,       fon);
+end
+
+function v = readPositive(h, oldVal, upperBound)
+    % Read a strictly positive number from an edit field. An entry that is
+    % not a finite positive number (or exceeds upperBound) is discarded:
+    % the previous value is kept and written back into the field.
+    v = str2double(get(h,'String'));
+    if ~isfinite(v) || v <= 0 || v > upperBound
+        v = oldVal;
+        set(h,'String',num2str(oldVal));
+    end
+end
+
 function s = onoff(b)
     if b, s = 'on'; else, s = 'off'; end
 end
@@ -382,6 +466,12 @@ function collectFromUI()
     cfg.CrankQPratio     = str2double(get(H.CrankQPratio,'String'));
     cfg.DLcostCoeff      = str2double(get(H.DLcostCoeff,'String'));
 
+    cfg.EnableFreqCheck  = logical(get(H.EnableFreqCheck,'Value'));
+    cfg.RoCoFmax         = readPositive(H.RoCoFmax,        cfg.RoCoFmax,        Inf);
+    cfg.SysFreq          = readPositive(H.SysFreq,         cfg.SysFreq,         Inf);
+    cfg.FreqMargin       = readPositive(H.FreqMargin,      cfg.FreqMargin,      1);
+    cfg.DefaultInertiaH  = readPositive(H.DefaultInertiaH, cfg.DefaultInertiaH, Inf);
+
     cfg.LineTimeMin      = str2double(get(H.LineTimeMin,'String'));
     cfg.LineTimeMax      = str2double(get(H.LineTimeMax,'String'));
     cfg.TranTimeMin      = str2double(get(H.TranTimeMin,'String'));
@@ -406,12 +496,19 @@ function pushToUI(c)
     set(H.CrankQPratio,     'String', num2str(c.CrankQPratio));
     set(H.DLcostCoeff,      'String', num2str(c.DLcostCoeff));
 
+    set(H.EnableFreqCheck,  'Value',  logical(c.EnableFreqCheck));
+    set(H.RoCoFmax,         'String', num2str(c.RoCoFmax));
+    set(H.SysFreq,          'String', num2str(c.SysFreq));
+    set(H.FreqMargin,       'String', num2str(c.FreqMargin));
+    set(H.DefaultInertiaH,  'String', num2str(c.DefaultInertiaH));
+
     set(H.LineTimeMin,      'String', num2str(c.LineTimeMin));
     set(H.LineTimeMax,      'String', num2str(c.LineTimeMax));
     set(H.TranTimeMin,      'String', num2str(c.TranTimeMin));
     set(H.TranTimeMax,      'String', num2str(c.TranTimeMax));
 
     onQModelChange();
+    onFreqToggle();
 end
 
 function onReset(~,~)

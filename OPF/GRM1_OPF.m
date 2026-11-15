@@ -1,4 +1,4 @@
-% GRIM(TM) — Generic Restoration Intelligent Milestone v3.0.0
+% GRIM(TM) — Generic Restoration Intelligent Milestone Version 4.0.0
 % A tool of the GriRes(TM) Suite (Grid Resilience Suite)
 %
 % Copyright (c) 2017-2026 Francis Yunhe Hou
@@ -19,12 +19,13 @@ function Grid = GRM1_OPF(Grid)
 
 %% ====================== DETERMINE TARGET TYPE ======================
 if isfield(Grid, 'CurrentTarget') && isstruct(Grid.CurrentTarget)
-    targetType = Grid.CurrentTarget.type;  % 'gen' or 'cl'
+    targetType = Grid.CurrentTarget.type;  % 'gen', 'cl', or 'init_check'
 else
     targetType = 'gen';  % backward compatibility
 end
 
-isGenTarget = strcmp(targetType, 'gen');
+isGenTarget   = strcmp(targetType, 'gen');
+isInitCheck   = strcmp(targetType, 'init_check');
 
 if isGenTarget
     toNBSGenID  = Grid.CurrentTarget.id;
@@ -72,6 +73,19 @@ NcriLi      = double(Grid.Load.CriticalLoad.BusID);
 criLoadP    = Grid.Load.CriticalLoad.P;
 criLoadQ    = Grid.Load.CriticalLoad.Q;
 
+% LEG loads: current p_grid as fixed load (already committed from prior steps)
+hasLEG     = isfield(Grid.Load, 'LEG') && ~isempty(Grid.Load.LEG.ID);
+leg_pgrid  = [];
+leg_busID  = [];
+leg_Qnom   = [];
+leg_Pnom   = [];
+if hasLEG
+    leg_pgrid = GetStepValue(Grid, 'Grid.Load.LEG.p_grid', Grid.step - 1);
+    leg_busID = double(Grid.Load.LEG.BusID);
+    leg_Qnom  = Grid.Load.LEG.Q_nom;
+    leg_Pnom  = Grid.Load.LEG.P_nom;
+end
+
 busOnId     = find(Grid.Bus.BusOnTemp ~= 0);
 nBusOn      = length(busOnId);
 allTime     = GetStepValue(Grid, 'Grid.Time', Grid.step-1) + Grid.BranchTime;
@@ -96,8 +110,19 @@ for i = 1:nGenAll
     if gi == toNBSGenID
         continue;      % skip the target gen (it's a load, not controllable)
     end
-    [Pmax_i, Pmin_i] = GRM1_GenPLimit(gi, genPNow, genCap, genRP, genSR, ...
-                                       genCrank, genAmin, genPmax, allTime, genStTime, dt);
+
+    if isInitCheck
+        % init_check: steady-state initial condition, no ramping constraint.
+        % Allow generators to go as low as possible (near zero) so the OPF
+        % can balance generation with whatever load is present.
+        effectivePmax_i = min(genPmax(gi), genCap(gi));
+        Pmin_i = 0;
+        Pmax_i = effectivePmax_i;
+    else
+        [Pmax_i, Pmin_i] = GRM1_GenPLimit(gi, genPNow, genCap, genRP, genSR, ...
+                                           genCrank, genAmin, genPmax, allTime, genStTime, dt);
+    end
+
     if (Pmax_i - Pmin_i) < EPS_TIGHT
         crankIdx = [crankIdx, i]; %#ok<AGROW>
     else
@@ -167,6 +192,39 @@ for i = 1:nBusOn
         if NGi(gc) == bi
             Pd_i = Pd_i + (-genPNow(gc));
             Qd_i = Qd_i + (-Grid.Config.CrankQPratio * genPNow(gc));
+        end
+    end
+
+    % Extra loads from partial-blackout initial state (init_check only)
+    if isInitCheck && isfield(Grid, 'PartialBlackout') && ...
+       isfield(Grid.PartialBlackout, 'ExtraLoads')
+        el = Grid.PartialBlackout.ExtraLoads;
+        if ~isempty(el.BusID)
+            for ei = 1:length(el.BusID)
+                if el.BusID(ei) == bi
+                    Pd_i = Pd_i + el.P(ei);
+                    Qd_i = Qd_i + el.Q(ei);
+                end
+            end
+        end
+    end
+
+    % LEG loads: add already-committed p_grid as fixed bus demand
+    if hasLEG
+        for li = 1:length(leg_busID)
+            if leg_busID(li) == bi && leg_pgrid(li) > 1e-8
+                Pd_i = Pd_i + leg_pgrid(li);
+                Qd_i = Qd_i + leg_pgrid(li) * ...
+                    (leg_Qnom(li) / max(leg_Pnom(li), 1e-6));
+            end
+        end
+        % If current target is LEG, add the ramp increment too
+        if isfield(Grid, 'CurrentLEGStep') && ~isempty(Grid.CurrentLEGStep)
+            ls = Grid.CurrentLEGStep;
+            if ls.bus == bi
+                Pd_i = Pd_i + ls.delta_p;
+                Qd_i = Qd_i + ls.delta_q;
+            end
         end
     end
 
@@ -246,10 +304,18 @@ for i = 1:nLoad
     dPblk  = dispLPmax(li) / dispLBlks(li);
     dQblk  = dispLQmax(li) / dispLBlks(li);
 
-    Popf_max = -Pnow_l;
-    Popf_min = max(-Pnow_l - dPblk, -dispLPmax(li));
-    Qopf_max = -Qnow_l;
-    Qopf_min = max(-Qnow_l - dQblk, -dispLQmax(li));
+    if isInitCheck
+        % init_check: allow full DL range (initial steady-state)
+        Popf_max = 0;
+        Popf_min = -dispLPmax(li);
+        Qopf_max = 0;
+        Qopf_min = -dispLQmax(li);
+    else
+        Popf_max = -Pnow_l;
+        Popf_min = max(-Pnow_l - dPblk, -dispLPmax(li));
+        Qopf_max = -Qnow_l;
+        Qopf_min = max(-Qnow_l - dQblk, -dispLQmax(li));
+    end
 
     if abs(Popf_max - Popf_min) < 1e-10; Popf_min = Popf_min - 1e-4; end
     if abs(Qopf_max - Qopf_min) < 1e-10; Qopf_min = Qopf_min - 1e-4; end
@@ -301,9 +367,12 @@ mpopt = mpoption(mpopt, 'opf.violation', 1e-3);
 if isGenTarget
     diagMsg = sprintf('[OPF] Step %d | target gen %d (bus %d) | %d active, %d cranking, %d loads', ...
         Grid.step, toNBSGenID, toNBSGenBus, nActive, nCrank, nLoad);
+elseif isInitCheck
+    diagMsg = sprintf('[OPF] Step %d | INIT CHECK (steady-state) | %d active, %d cranking, %d loads', ...
+        Grid.step, nActive, nCrank, nLoad);
 else
-    diagMsg = sprintf('[OPF] Step %d | target CL %d (bus %d) | %d active, %d cranking, %d loads', ...
-        Grid.step, Grid.CurrentTarget.id, Grid.CurrentTarget.bus, nActive, nCrank, nLoad);
+    diagMsg = sprintf('[OPF] Step %d | target %s %d (bus %d) | %d active, %d cranking, %d loads', ...
+        Grid.step, targetType, Grid.CurrentTarget.id, Grid.CurrentTarget.bus, nActive, nCrank, nLoad);
 end
 fprintf('%s\n', diagMsg);
 
@@ -323,6 +392,11 @@ if fid > 0
     end
     if isGenTarget
         fprintf(fid, '  Target gen %d: bus=%d SR=%.4f\n', toNBSGenID, toNBSGenBus, genSR(toNBSGenID));
+    elseif isInitCheck
+        fprintf(fid, '  INIT CHECK: no target, steady-state feasibility\n');
+    elseif strcmp(targetType, 'leg')
+        fprintf(fid, '  Target LEG %d: bus=%d\n', ...
+            Grid.CurrentTarget.id, Grid.CurrentTarget.bus);
     else
         fprintf(fid, '  Target CL %d: bus=%d P=%.4f Q=%.4f\n', ...
             Grid.CurrentTarget.id, Grid.CurrentTarget.bus, ...
@@ -358,6 +432,10 @@ rec.targetType  = targetType;
 if isGenTarget
     rec.targetGenID = toNBSGenID;
     rec.targetBus   = toNBSGenBus;
+    rec.targetCLID  = 0;
+elseif isInitCheck
+    rec.targetGenID = 0;
+    rec.targetBus   = 0;
     rec.targetCLID  = 0;
 else
     rec.targetGenID = 0;
@@ -464,12 +542,18 @@ if success == 1
         li = disLoadOnId(i);
         Popf_li = results.gen(Nactive_rows + i, 2);
         Qopf_li = results.gen(Nactive_rows + i, 3);
-        dPblk = dispLPmax(li) / dispLBlks(li);
-        dQblk = dispLQmax(li) / dispLBlks(li);
-        if (-Popf_li) - dispLoadP(li) > 0.9 * dPblk || ...
-           (-Qopf_li) - dispLoadQ(li) > 0.9 * dQblk
-            dispLoadP(li) = dispLoadP(li) + dPblk;
-            dispLoadQ(li) = dispLoadQ(li) + dQblk;
+        if isInitCheck
+            % init_check: use raw OPF dispatch (no block stepping)
+            dispLoadP(li) = -Popf_li;
+            dispLoadQ(li) = -Qopf_li;
+        else
+            dPblk = dispLPmax(li) / dispLBlks(li);
+            dQblk = dispLQmax(li) / dispLBlks(li);
+            if (-Popf_li) - dispLoadP(li) > 0.9 * dPblk || ...
+               (-Qopf_li) - dispLoadQ(li) > 0.9 * dQblk
+                dispLoadP(li) = dispLoadP(li) + dPblk;
+                dispLoadQ(li) = dispLoadQ(li) + dQblk;
+            end
         end
     end
 end

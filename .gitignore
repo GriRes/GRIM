@@ -9,11 +9,19 @@ slprj/
 octave-workspace
 
 # ===== GRIM runtime outputs =====
-Monitoring/
+Monitoring/*
+!Monitoring/.gitkeep
+!Monitoring/regression_golden.csv
 
 # ===== Large media (splash video) =====
 *.mp4
 *.avi
+
+# ===== Copyrighted reference PDFs (index + notes are tracked, not the PDFs) =====
+Doc/references/*.pdf
+
+# ===== Dev notes (Chinese working notes, never released) =====
+dev-notes/
 
 # ===== OS junk =====
 .DS_Store
@@ -27,3 +35,16 @@ Desktop.ini
 *~
 .vscode/
 .idea/
+
+# ===== LaTeX build by-products =====
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# ===== Local assistant settings =====
+.claude/
+
+# Local development notes for AI coding tools (not published)
+CLAUDE.md

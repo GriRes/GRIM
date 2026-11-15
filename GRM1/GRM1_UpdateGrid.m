@@ -1,4 +1,4 @@
-% GRIM(TM) — Generic Restoration Intelligent Milestone v3.0.0
+% GRIM(TM) — Generic Restoration Intelligent Milestone Version 4.0.0
 % A tool of the GriRes(TM) Suite (Grid Resilience Suite)
 %
 % Copyright (c) 2017-2026 Francis Yunhe Hou
@@ -52,8 +52,8 @@ if fid_b > 0
         fprintf(fid_b, '[FixB] Step %d | target gen=%d | t_present=%.3f | genOnId=%s\n', ...
             Grid.step, targetGenID, t_present, mat2str(genOnId'));
     else
-        fprintf(fid_b, '[FixB] Step %d | target CL=%d | t_present=%.3f | genOnId=%s\n', ...
-            Grid.step, Grid.CurrentTarget.id, t_present, mat2str(genOnId'));
+        fprintf(fid_b, '[FixB] Step %d | target %s=%d | t_present=%.3f | genOnId=%s\n', ...
+            Grid.step, Grid.CurrentTarget.type, Grid.CurrentTarget.id, t_present, mat2str(genOnId'));
     end
 end
 
@@ -113,5 +113,17 @@ if isGenTarget
 end
 
 Grid.Parameters.KLast = Grid.Parameters.KPresent;
+
+%% ---- LEG: Propagate state and log PSCAD parameters ----
+if isfield(Grid.Load, 'LEG') && ~isempty(Grid.Load.LEG.ID)
+    % Propagate LEG state from previous step (LEG_CommitStep will
+    % overwrite for LEG targets after UpdateGrid returns)
+    Grid = UpdateStepValue(Grid, 'Grid.Load.LEG.IsOn',     Grid.step, GetStepValue(Grid, 'Grid.Load.LEG.IsOn', Grid.step - 1));
+    Grid = UpdateStepValue(Grid, 'Grid.Load.LEG.p_grid',   Grid.step, GetStepValue(Grid, 'Grid.Load.LEG.p_grid', Grid.step - 1));
+    Grid = UpdateStepValue(Grid, 'Grid.Load.LEG.T_remain', Grid.step, GetStepValue(Grid, 'Grid.Load.LEG.T_remain', Grid.step - 1));
+    Grid = UpdateStepValue(Grid, 'Grid.Load.LEG.rho',      Grid.step, GetStepValue(Grid, 'Grid.Load.LEG.rho', Grid.step - 1));
+    Grid = UpdateStepValue(Grid, 'Grid.Load.LEG.U',        Grid.step, GetStepValue(Grid, 'Grid.Load.LEG.U', Grid.step - 1));
+    Grid = LEG_LogPSCAD(Grid);
+end
 
 end

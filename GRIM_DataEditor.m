@@ -1,6 +1,6 @@
 % ************************************************************
 %    GRIM(TM) - Generic Restoration Intelligent Milestone
-%    Version 3.0.0 (2026)
+%    Version 4.0.0 (2026)
 %
 %    A tool of the GriRes(TM) Suite
 %    (Grid Resilience Suite)
@@ -9,7 +9,9 @@
 % SPDX-License-Identifier: GPL-3.0-or-later
 %
 % Author:   Dr. Francis Yunhe Hou
-% Contact:  yunhe.hou@gmail.com
+% Contact:  fyhou@vt.edu, yunhe.hou@gmail.com
+% Profile:  https://ece.vt.edu/people/profile/francis-hou.html
+% Homepage: https://francisyhou.github.io
 % Website:  https://github.com/GriRes/GRIM
 %
 % ============================================================
@@ -31,16 +33,16 @@
 % DUAL LICENSING:
 %   This software is also available under a commercial license for
 %   closed-source or proprietary use where GPL terms cannot be met.
-%   Contact: yunhe.hou@gmail.com
+%   Contact: fyhou@vt.edu, yunhe.hou@gmail.com
 %
 % ============================================================
 % AI-ASSISTED DEVELOPMENT NOTICE
 % ============================================================
 % Portions of this software were developed with the assistance of
-% AI-based programming tools (including OpenAI ChatGPT, Anthropic
-% Claude, and xAI Grok). All AI-generated code has been reviewed,
-% tested, and validated by the author. The author assumes full
-% responsibility for the correctness and quality of the final code.
+% Claude, an AI system made by Anthropic. All AI-generated code has
+% been reviewed, tested, and validated by the author. The author
+% assumes full responsibility for the correctness and quality of the
+% final code.
 %
 % ============================================================
 % HERITAGE & EVOLUTION
@@ -110,6 +112,9 @@ clr.ramp    = [0.10 0.50 0.85];
 clr.axbg    = [1.00 1.00 1.00];
 clr.grid    = [0.88 0.90 0.92];
 clr.tblAlt  = [0.93 0.95 0.97];  % table alternating row
+
+%% ===== Constants =====
+DEFAULT_H = 4.0;  % must match GRMs_GetData_Generator.m / GRIM_Config.m DefaultInertiaH
 
 %% ===== State =====
 S.systems  = listSystems(gridDataPath);
@@ -420,7 +425,7 @@ function populateGenTable()
     G = S.genData;
     n = numel(G.ID);
     names = cellstr(G.Name);
-    data = cell(n, 12);
+    data = cell(n, 13);
     for i = 1:n
         data{i,1}  = double(G.ID(i));
         data{i,2}  = names{i};
@@ -434,12 +439,13 @@ function populateGenTable()
         data{i,10} = G.Pmax(i);
         data{i,11} = G.MinOutputRate(i);
         data{i,12} = double(G.Priority(i));
+        data{i,13} = G.H(i);
     end
     set(hGenTable, 'Data', data, ...
-        'ColumnName', {'ID','Name','Bus','Capacity','BS','RampRate','SR','CrankTime','Pmin','Pmax','MinOutRate','Priority'}, ...
-        'ColumnFormat', {'numeric','char','numeric','numeric','logical','numeric','numeric','numeric','numeric','numeric','numeric','numeric'}, ...
-        'ColumnEditable', [false true true true true true true true true true true true], ...
-        'ColumnWidth', {35 55 45 70 35 75 60 75 55 55 80 60});
+        'ColumnName', {'ID','Name','Bus','Capacity','BS','RampRate','SR','CrankTime','Pmin','Pmax','MinOutRate','Priority','H'}, ...
+        'ColumnFormat', {'numeric','char','numeric','numeric','logical','numeric','numeric','numeric','numeric','numeric','numeric','numeric','numeric'}, ...
+        'ColumnEditable', [false true true true true true true true true true true true true], ...
+        'ColumnWidth', {35 55 45 70 35 75 60 75 55 55 80 60 45});
 end
 
 function populateLineTable()
@@ -565,6 +571,7 @@ function onGenEdit(~, evt)
                  tdata{r,4} = v; set(hGenTable, 'Data', tdata);
         case 11; G.MinOutputRate(r) = v;
         case 12; G.Priority(r) = int32(v);
+        case 13; G.H(r) = v;
     end
     S.genData = G;
     markDirty();
@@ -653,6 +660,7 @@ function onAddGen(~,~)
     G.Pmax(n+1)             = 0.5;
     G.MinOutputRate(n+1)    = 0.2;
     G.Priority(n+1)         = int32(1);
+    G.H(n+1)                = DEFAULT_H;
     S.genData = G; populateGenTable(); markDirty();
 end
 
@@ -1203,14 +1211,43 @@ end
 %% ===============================================================
 
 function G = readGenFile(f)
-    fid = fopen(f); 
-    Data = textscan(fid, '%d%s%d%f%d%f%f%f%f%f%f%d%*[^\n]', 'Delimiter', ',', 'CommentStyle', '%');
+    nCols = countGenColumns(f);
+    fid = fopen(f);
+    if nCols >= 13
+        Data = textscan(fid, '%d%s%d%f%d%f%f%f%f%f%f%d%f%*[^\n]', 'Delimiter', ',', 'CommentStyle', '%');
+    else
+        Data = textscan(fid, '%d%s%d%f%d%f%f%f%f%f%f%d%*[^\n]', 'Delimiter', ',', 'CommentStyle', '%');
+    end
     fclose(fid);
     G.ID = Data{1}; G.Name = Data{2}; G.BusID = Data{3};
     G.Capacity = Data{4}; G.BlackStartFlag = Data{5};
     G.RampingRate = Data{6}; G.StartRequirement = Data{7};
     G.TimeToCrank = Data{8}; G.Pmin = Data{9}; G.Pmax = Data{10};
     G.MinOutputRate = Data{11}; G.Priority = Data{12};
+    if nCols >= 13
+        H = Data{13};
+        H(isnan(H) | H <= 0) = DEFAULT_H;
+        G.H = H;
+    else
+        G.H = DEFAULT_H * ones(size(Data{1}));
+    end
+end
+
+function nCols = countGenColumns(fname)
+% Count comma-delimited fields on the first non-comment, non-blank line,
+% to decide whether the optional H column (13th) is present. Mirrors
+% GRMs_GetData_Generator.m's local_CountDataColumns.
+    fid = fopen(fname);
+    nCols = 0;
+    while true
+        ln = fgetl(fid);
+        if ~ischar(ln); break; end
+        lnTrim = strtrim(ln);
+        if isempty(lnTrim) || lnTrim(1) == '%'; continue; end
+        nCols = numel(strsplit(ln, ','));
+        break;
+    end
+    fclose(fid);
 end
 
 function L = readLineFile(f)
@@ -1263,12 +1300,12 @@ end
 
 function writeGenFile(f, G)
     fid = fopen(f, 'w');
-    fprintf(fid, '%%\tID,\tName,\tBusID,\tCapacity,\tBlackStartFlag,\tRampingRate,\tStartRequirement,\tTimeToCrank(min),\tPmin,\tPmax,\tMinOutputRate,\tPriority\n');
+    fprintf(fid, '%%\tID,\tName,\tBusID,\tCapacity,\tBlackStartFlag,\tRampingRate,\tStartRequirement,\tTimeToCrank(min),\tPmin,\tPmax,\tMinOutputRate,\tPriority,\tH\n');
     for i = 1:numel(G.ID)
-        fprintf(fid, '\t%d,\t%s,\t%d,\t%.2f,\t\t%d,\t\t%.2f,\t\t%.4g,\t\t\t%g,\t\t\t%g,\t%.2f,\t%.2f,\t\t%d\n', ...
+        fprintf(fid, '\t%d,\t%s,\t%d,\t%.2f,\t\t%d,\t\t%.2f,\t\t%.4g,\t\t\t%g,\t\t\t%g,\t%.2f,\t%.2f,\t\t%d,\t%.2f\n', ...
             G.ID(i), G.Name{i}, G.BusID(i), G.Capacity(i), ...
             G.BlackStartFlag(i), G.RampingRate(i), G.StartRequirement(i), ...
-            double(G.TimeToCrank(i)), G.Pmin(i), G.Pmax(i), G.MinOutputRate(i), G.Priority(i));
+            double(G.TimeToCrank(i)), G.Pmin(i), G.Pmax(i), G.MinOutputRate(i), G.Priority(i), G.H(i));
     end
     fclose(fid);
 end

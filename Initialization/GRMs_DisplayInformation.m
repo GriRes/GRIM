@@ -1,4 +1,4 @@
-% GRIM(TM) — Generic Restoration Intelligent Milestone v3.0.0
+% GRIM(TM) — Generic Restoration Intelligent Milestone Version 4.0.0
 % A tool of the GriRes(TM) Suite (Grid Resilience Suite)
 %
 % Copyright (c) 2017-2026 Francis Yunhe Hou
@@ -44,6 +44,8 @@ disp(['  Path:      ', pwd]);
 disp(['  Author:    ', GRMsInfo.Author]);
 disp(['  Email:     ', GRMsInfo.EmailAddress]);
 disp(['  Website:   ', GRMsInfo.Website]);
+if isfield(GRMsInfo,'Profile'),  disp(['  Profile:   ', GRMsInfo.Profile]);  end
+if isfield(GRMsInfo,'Homepage'), disp(['  Homepage:  ', GRMsInfo.Homepage]); end
 disp(' ');
 disp(repmat('*', 1, W));
 disp(' ');

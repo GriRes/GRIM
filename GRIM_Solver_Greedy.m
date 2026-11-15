@@ -1,4 +1,4 @@
-% GRIM(TM) — Generic Restoration Intelligent Milestone v3.0.0
+% GRIM(TM) — Generic Restoration Intelligent Milestone Version 4.0.0
 % A tool of the GriRes(TM) Suite (Grid Resilience Suite)
 %
 % Copyright (c) 2017-2026 Francis Yunhe Hou
@@ -13,12 +13,27 @@ HITS_Logger(Grid, 'init');
 
 maxSteps = Grid.Config.MaxSteps;
 
+% Extend step budget for LEG ramp steps
+if isfield(Grid.Load, 'LEG') && ~isempty(Grid.Load.LEG.ID)
+    nLEG_gs = length(Grid.Load.LEG.ID);
+    legExtra_gs = 0;
+    for li = 1:nLEG_gs
+        rampSteps = ceil(Grid.Load.LEG.P_nom(li) / ...
+            (Grid.Load.LEG.R_max(li) * Grid.Parameters.TimeStep));
+        legExtra_gs = legExtra_gs + rampSteps;
+    end
+    maxSteps = maxSteps + legExtra_gs;
+    fprintf('[GREEDY] LEG step budget: +%d steps (total max = %d)\n', ...
+        legExtra_gs, maxSteps);
+end
+
 fprintf('[GRIM] Greedy solver (incremental, no backtracking) active.\n\n');
 
 %% =================== Main Loop ===================
-% Terminate when all NBS generators have been started AND all CLs connected
+% Terminate when all NBS generators started AND all CLs connected AND all LEGs reconnected
 while any(GetStepValue(Grid, 'Grid.Generator.IsOn', Grid.step) == 0) || ...
-      any(GetStepValue(Grid, 'Grid.Load.CriticalLoad.IsOn', Grid.step) == 0)
+      any(GetStepValue(Grid, 'Grid.Load.CriticalLoad.IsOn', Grid.step) == 0) || ...
+      LEG_AnyPending(Grid)
 
     pre_step_Grid = Grid;
     Grid.step     = Grid.step + 1;

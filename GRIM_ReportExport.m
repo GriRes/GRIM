@@ -1,6 +1,6 @@
 % ************************************************************
 %    GRIM(TM) - Generic Restoration Intelligent Milestone
-%    Version 3.0.0 (2026)
+%    Version 4.0.0 (2026)
 %
 %    A tool of the GriRes(TM) Suite
 %    (Grid Resilience Suite)
@@ -9,7 +9,9 @@
 % SPDX-License-Identifier: GPL-3.0-or-later
 %
 % Author:   Dr. Francis Yunhe Hou
-% Contact:  yunhe.hou@gmail.com
+% Contact:  fyhou@vt.edu, yunhe.hou@gmail.com
+% Profile:  https://ece.vt.edu/people/profile/francis-hou.html
+% Homepage: https://francisyhou.github.io
 % Website:  https://github.com/GriRes/GRIM
 %
 % ============================================================
@@ -31,16 +33,16 @@
 % DUAL LICENSING:
 %   This software is also available under a commercial license for
 %   closed-source or proprietary use where GPL terms cannot be met.
-%   Contact: yunhe.hou@gmail.com
+%   Contact: fyhou@vt.edu, yunhe.hou@gmail.com
 %
 % ============================================================
 % AI-ASSISTED DEVELOPMENT NOTICE
 % ============================================================
 % Portions of this software were developed with the assistance of
-% AI-based programming tools (including OpenAI ChatGPT, Anthropic
-% Claude, and xAI Grok). All AI-generated code has been reviewed,
-% tested, and validated by the author. The author assumes full
-% responsibility for the correctness and quality of the final code.
+% Claude, an AI system made by Anthropic. All AI-generated code has
+% been reviewed, tested, and validated by the author. The author
+% assumes full responsibility for the correctness and quality of the
+% final code.
 %
 % ============================================================
 % HERITAGE & EVOLUTION
@@ -110,7 +112,7 @@ S     = Grid.step;  % total committed steps
 
 %% =================== 1. Header ===================
 fprintf(fid, '# GRIM Restoration Report: %s\n\n', systemName);
-fprintf(fid, '**GRIM  --  Generic Restoration Intelligent Milestone v3.0.0**\n\n');
+fprintf(fid, '**GRIM  --  Generic Restoration Intelligent Milestone Version 4.0.0**\n\n');
 fprintf(fid, '| Parameter | Value |\n');
 fprintf(fid, '|-----------|-------|\n');
 fprintf(fid, '| System | %s |\n', systemName);
@@ -711,6 +713,36 @@ if isfield(Grid, 'OPF_Monitor') && ~isempty(Grid.OPF_Monitor)
 end
 
 
+%% =================== Frequency Security (if enabled) ===================
+if isfield(Grid, 'Config') && isfield(Grid.Config, 'EnableFreqCheck') && ...
+   Grid.Config.EnableFreqCheck && isfield(Grid, 'FreqCheck')
+    fprintf(fid, '## Frequency Security\n\n');
+    fprintf(fid, 'RoCoF-based load-pickup constraint (`EnableFreqCheck`) was active for this run.\n\n');
+    fprintf(fid, '| Config | Value |\n');
+    fprintf(fid, '|--------|-------|\n');
+    fprintf(fid, '| RoCoFmax | %.3f Hz/s |\n', Grid.Config.RoCoFmax);
+    fprintf(fid, '| SysFreq | %.1f Hz |\n', Grid.Config.SysFreq);
+    fprintf(fid, '| FreqMargin | %.2f |\n', Grid.Config.FreqMargin);
+    fprintf(fid, '\n');
+
+    fprintf(fid, '| Step | Target | dP_step (pu) | dP_allowed (pu) | Implied RoCoF (Hz/s) | Margin used |\n');
+    fprintf(fid, '|------|--------|---------------|------------------|-----------------------|-------------|\n');
+    for k = 1:S
+        fc = GetStepValue(Grid, 'Grid.FreqCheck', k);
+        if isempty(fc); continue; end
+        tgtStr = sprintf('%s_%d', fc.target_type, fc.target_id);
+        if fc.dP_allowed > 0
+            marginStr = sprintf('%.0f%%', 100 * fc.dP_step / fc.dP_allowed);
+        else
+            marginStr = '—';
+        end
+        fprintf(fid, '| %d | %s | %.4f | %.4f | %.4f | %s |\n', ...
+            k, tgtStr, fc.dP_step, fc.dP_allowed, fc.RoCoF_at_dP, marginStr);
+    end
+    fprintf(fid, '\n');
+end
+
+
 %% =================== 10. Final Network State ===================
 fprintf(fid, '## Final Network State\n\n');
 
@@ -776,9 +808,103 @@ end
 fprintf(fid, '\n');
 
 
+%% =================== Partial-Blackout Info (if applicable) ===================
+if isfield(Grid, 'PartialBlackout') && isstruct(Grid.PartialBlackout) && ...
+   isfield(Grid.PartialBlackout, 'Enable') && Grid.PartialBlackout.Enable
+    pb = Grid.PartialBlackout;
+    fprintf(fid, '## Partial-Blackout Initial State\n\n');
+    fprintf(fid, 'Restoration started from a **partially energized** grid.\n\n');
+
+    fprintf(fid, '**Energized buses:** %s  (%d buses)\n\n', ...
+        mat2str(pb.InitBuses), length(pb.InitBuses));
+    fprintf(fid, '**Closed lines:** %s\n\n', mat2str(pb.InitLines));
+    fprintf(fid, '**Closed transformers:** %s\n\n', mat2str(pb.InitTrans));
+
+    % Show auto-derived generators
+    genOn0 = GetStepValue(Grid, 'Grid.Generator.IsOn', 0);
+    onGens = find(genOn0 > 0);
+    fprintf(fid, '**Auto-derived online generators:** %s\n\n', mat2str(onGens));
+    if ~isempty(onGens)
+        fprintf(fid, '| Gen ID | Name | Bus | Capacity (MW) |\n');
+        fprintf(fid, '|--------|------|-----|---------------|\n');
+        for gi = 1:length(onGens)
+            gid = onGens(gi);
+            fprintf(fid, '| %d | %s | %d | %.1f |\n', ...
+                gid, Grid.Generator.Name{gid}, Grid.Generator.BusID(gid), ...
+                Grid.Generator.Capacity(gid));
+        end
+        fprintf(fid, '\n');
+    end
+
+    % Extra loads
+    if isfield(pb, 'ExtraLoads') && ~isempty(pb.ExtraLoads.BusID)
+        el = pb.ExtraLoads;
+        fprintf(fid, '**Extra bus loads:**\n\n');
+        fprintf(fid, '| Bus ID | P (MW) | Q (MVAr) |\n');
+        fprintf(fid, '|--------|--------|----------|\n');
+        for ei = 1:length(el.BusID)
+            fprintf(fid, '| %d | %.2f | %.2f |\n', el.BusID(ei), el.P(ei), el.Q(ei));
+        end
+        fprintf(fid, '\n');
+    end
+
+    % Show initial P_Out
+    pout0 = GetStepValue(Grid, 'Grid.Generator.P_Out', 0);
+    if ~isempty(pout0)
+        fprintf(fid, '**Initial generator dispatch (P_Out.Step_0):**\n\n');
+        fprintf(fid, '| Gen ID | Bus | P_Out (MW) |\n');
+        fprintf(fid, '|--------|-----|------------|\n');
+        for gi = 1:length(onGens)
+            gid = onGens(gi);
+            fprintf(fid, '| %d | %d | %.2f |\n', gid, Grid.Generator.BusID(gid), pout0(gid));
+        end
+        fprintf(fid, '\n');
+    end
+end
+
+
+%% =================== Validation Results (if applicable) ===================
+if isfield(Grid, 'ValidationResults') && ~isempty(Grid.ValidationResults)
+    vr = Grid.ValidationResults;
+    fprintf(fid, '## Validation Results\n\n');
+    fprintf(fid, 'Solver mode: **validate** (user-defined sequence)\n\n');
+
+    % Summary counts
+    nVR    = length(vr);
+    nOK    = sum([vr.success] == 1 & ~strcmp({vr.reason},'already_online'));
+    nAlr   = sum(strcmp({vr.reason},'already_online'));
+    nFail  = sum([vr.success] == 0);
+    fprintf(fid, '| Metric | Count |\n');
+    fprintf(fid, '|--------|-------|\n');
+    fprintf(fid, '| Total targets | %d |\n', nVR);
+    fprintf(fid, '| Succeeded | %d |\n', nOK);
+    fprintf(fid, '| Already online | %d |\n', nAlr);
+    fprintf(fid, '| Failed | %d |\n', nFail);
+    fprintf(fid, '\n');
+
+    % Detailed table
+    fprintf(fid, '| Step | Target | Bus | Result | Reason | Time (min) |\n');
+    fprintf(fid, '|------|--------|-----|--------|--------|------------|\n');
+    for vi = 1:nVR
+        r = vr(vi);
+        if r.success, resStr = 'OK'; else, resStr = '**FAIL**'; end
+        if r.time > 0, tStr = sprintf('%.1f', r.time); else, tStr = '--'; end
+        fprintf(fid, '| %d | %s_%d | %d | %s | %s | %s |\n', ...
+            r.step, r.type, r.id, r.bus, resStr, r.reason, tStr);
+    end
+    fprintf(fid, '\n');
+
+    if nFail == 0
+        fprintf(fid, '> **VALIDATION PASSED** — all targets feasible.\n\n');
+    else
+        fprintf(fid, '> **VALIDATION FAILED** — %d target(s) infeasible.\n\n', nFail);
+    end
+end
+
+
 %% =================== Footer ===================
 fprintf(fid, '---\n\n');
-fprintf(fid, '*Report generated by GRIM v3.0.0 on %s*\n', datestr(now, 0));
+fprintf(fid, '*Report generated by GRIM Version 4.0.0 on %s*\n', datestr(now, 0));
 fprintf(fid, '*Monitoring data available in the `Monitoring/` folder.*\n');
 
 fclose(fid);
